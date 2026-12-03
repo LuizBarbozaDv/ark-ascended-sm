@@ -78,6 +78,40 @@ wails build                      # build\bin\ark-ascended-sm.exe
 
 ## Commits
 
-- Mensagens em pt-BR, curtas, no imperativo. Exemplo: `Config Editor: permite salvar com o servidor rodando`.
+O projeto segue o padrão **[Conventional Commits](https://www.conventionalcommits.org/pt-br/v1.0.0/)**:
+
+```text
+<tipo>(<escopo opcional>): <descrição>
+
+<corpo opcional: o quê e por quê>
+
+<rodapé opcional: BREAKING CHANGE, Co-Authored-By...>
+```
+
+### Tipos
+
+| Tipo | Quando usar | Exemplo |
+|---|---|---|
+| `feat` | Funcionalidade nova para o usuário | `feat(config-editor): permite salvar com o servidor rodando` |
+| `fix` | Correção de bug | `fix(server): esconde a janela de console do ASA após o início` |
+| `docs` | Só documentação (README, `docs/`, comentários) | `docs: explica a comunicação com o CurseForge` |
+| `style` | Visual da interface (CSS, ícones, layout) sem mudar comportamento | `style(ui): troca a fonte dos títulos por uma sem serifa` |
+| `refactor` | Mudança de código sem alterar comportamento | `refactor(store): extrai writeSettings para pending.go` |
+| `perf` | Melhoria de desempenho | `perf(ini): evita reler o arquivo a cada opção` |
+| `test` | Testes novos ou ajustados (Go ou selftest) | `test(pending): cobre alterações pendentes ao parar` |
+| `build` | Build, dependências, `wails.json`, ícones do executável | `build: atualiza o Wails para 2.18` |
+| `ci` | Automação de CI | `ci: roda go test no GitHub Actions` |
+| `chore` | Manutenção que não entra nos tipos acima (`.gitignore`, limpeza) | `chore: ignora backups .bak` |
+| `revert` | Desfaz um commit anterior | `revert: feat(mod-manager): ...` |
+
+### Escopos usados
+`server`, `config-editor`, `mod-manager`, `curseforge`, `steamcmd`, `rcon`, `store`, `ini`, `ui`, `i18n`, `selftest`.
+
+### Regras
+- **Tipo e escopo** em inglês e minúsculas; **descrição em pt-BR**, no imperativo ou presente, sem ponto final e com até ~72 caracteres.
+- **Corpo** quando o motivo não for óbvio: explique o porquê, não repita o diff.
+- **Mudança incompatível** (banco que não abre versões antigas, binding renomeado): use `!` depois do tipo (`feat(store)!: ...`) e um rodapé `BREAKING CHANGE: ...`.
+- **Um assunto por commit.** Se a mudança tem Go e frontend da mesma funcionalidade, vai num commit só. Assuntos diferentes vão em commits separados.
+- Commits feitos por IA terminam com o rodapé `Co-Authored-By` do modelo.
 - Nunca commitar `build/bin/`, bancos `.db`, `.bak` ou chaves (o `.gitignore` já cobre).
 - Rode `gofmt`, `go vet` e `go test` antes de commitar.
