@@ -85,7 +85,7 @@ O projeto segue o padrão **[Conventional Commits](https://www.conventionalcommi
 
 <corpo opcional: o quê e por quê>
 
-<rodapé opcional: BREAKING CHANGE, Co-Authored-By...>
+<rodapé opcional: BREAKING CHANGE...>
 ```
 
 ### Tipos
@@ -112,6 +112,6 @@ O projeto segue o padrão **[Conventional Commits](https://www.conventionalcommi
 - **Corpo** quando o motivo não for óbvio: explique o porquê, não repita o diff.
 - **Mudança incompatível** (banco que não abre versões antigas, binding renomeado): use `!` depois do tipo (`feat(store)!: ...`) e um rodapé `BREAKING CHANGE: ...`.
 - **Um assunto por commit.** Se a mudança tem Go e frontend da mesma funcionalidade, vai num commit só. Assuntos diferentes vão em commits separados.
-- Commits feitos por IA terminam com o rodapé `Co-Authored-By` do modelo.
+- **Sem coautoria de IA:** não use rodapé `Co-Authored-By` nem qualquer menção à IA no commit. O autor é só o dono do repositório.
 - Nunca commitar `build/bin/`, bancos `.db`, `.bak` ou chaves (o `.gitignore` já cobre).
 - Rode `gofmt`, `go vet` e `go test` antes de commitar.
