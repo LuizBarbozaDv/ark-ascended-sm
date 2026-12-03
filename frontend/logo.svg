@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16243a"/>
+      <stop offset="1" stop-color="#070c15"/>
+    </linearGradient>
+    <radialGradient id="halo" cx="512" cy="540" r="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2fd4ff" stop-opacity=".42"/>
+      <stop offset=".55" stop-color="#1b8fd6" stop-opacity=".12"/>
+      <stop offset="1" stop-color="#1b8fd6" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="white" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset=".6" stop-color="#f2f7fb"/>
+      <stop offset="1" stop-color="#d4dee8"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="22" result="a"/>
+      <feFlood flood-color="#5fd8ff" flood-opacity=".85"/>
+      <feComposite operator="in" in2="a" result="g"/>
+      <feMerge><feMergeNode in="g"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <clipPath id="m">
+      <path id="mpath" d="M178 800 L346 214 L512 540 L678 214 L846 800 L718 768 L656 520 L512 708 L368 520 L306 768 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- placa -->
+  <rect x="40" y="40" width="944" height="944" rx="210" fill="url(#bg)"/>
+  <rect x="40" y="40" width="944" height="944" rx="210" fill="url(#halo)"/>
+  <rect x="46" y="46" width="932" height="932" rx="204" fill="none" stroke="#5fd8ff" stroke-opacity=".22" stroke-width="6"/>
+
+  <!-- M branco -->
+  <g filter="url(#glow)">
+    <use href="#mpath" fill="url(#white)"/>
+  </g>
+  <g clip-path="url(#m)">
+    <!-- facetas para dar volume -->
+    <path d="M846 800 L678 214 L765 790 Z" fill="#7d93ab" opacity=".35"/>
+    <path d="M368 520 L512 708 L512 600 Z" fill="#7d93ab" opacity=".3"/>
+    <path d="M656 520 L512 708 L512 600 Z" fill="#7d93ab" opacity=".45"/>
+    <path d="M678 214 L687 784 L718 768 L656 520 Z" fill="#7d93ab" opacity=".12"/>
+  </g>
+  <use href="#mpath" fill="none" stroke="#ffffff" stroke-opacity=".9" stroke-width="5" stroke-linejoin="miter"/>
+</svg>

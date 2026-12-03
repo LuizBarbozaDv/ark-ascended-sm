@@ -1,0 +1,15 @@
+{
+  "$schema": "https://wails.io/schemas/config.v2.json",
+  "name": "Ark Ascended SM",
+  "outputfilename": "ark-ascended-sm",
+  "frontend:dir": "frontend",
+  "frontend:install": "",
+  "frontend:build": "",
+  "author": { "name": "" },
+  "info": {
+    "companyName": "",
+    "productName": "Ark Ascended SM",
+    "productVersion": "0.2.0",
+    "comments": "Gerenciador de servidores ARK"
+  }
+}

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ark Ascended SM</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <div class="content">
+    <header class="topbar" id="topbar"></header>
+    <main id="main"></main>
+  </div>
+
+  <!-- configurações do painel -->
+  <dialog id="cfg-dialog" class="modal">
+    <form id="cfg-form" method="dialog">
+      <h3 data-i18n>Configurações do painel</h3>
+      <label class="field">
+        <span data-i18n>Idioma</span>
+        <select name="language">
+          <option value="pt-BR">Português (Brasil)</option>
+          <option value="en">English</option>
+        </select>
+      </label>
+      <label class="field">
+        <span data-i18n>Caminho do steamcmd.exe</span>
+        <div class="with-btn">
+          <input name="steamcmdPath" placeholder="C:\steamcmd\steamcmd.exe">
+          <button type="button" class="btn" data-action="pick-steamcmd" data-i18n>Escolher…</button>
+        </div>
+        <small data-i18n>Usado para instalar e atualizar os servidores. Baixe o SteamCMD no site da Valve e extraia numa pasta.</small>
+      </label>
+      <label class="field">
+        <span data-i18n>Chave da API do CurseForge</span>
+        <div class="with-btn">
+          <input name="curseforgeKey" type="password" autocomplete="off" spellcheck="false">
+          <button type="button" class="btn" data-action="test-cf-key" data-i18n>Testar</button>
+        </div>
+        <small data-i18n>Usada pelo Mod Manager para procurar mods. É gratuita: peça a sua ao CurseForge. Fica salva só neste PC.</small>
+      </label>
+      <div class="actions">
+        <button class="btn" value="cancel" formnovalidate data-i18n>Cancelar</button>
+        <button class="btn primary" value="save" data-i18n>Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- confirmação / entrada de texto genérica -->
+  <dialog id="ask-dialog" class="modal">
+    <form method="dialog">
+      <h3 id="ask-title"></h3>
+      <p id="ask-msg" class="ask-msg"></p>
+      <input id="ask-input" hidden>
+      <div class="actions">
+        <button class="btn" value="cancel" formnovalidate data-i18n>Cancelar</button>
+        <button class="btn primary" id="ask-ok" value="ok">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toasts"></div>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

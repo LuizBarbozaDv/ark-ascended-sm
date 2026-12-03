@@ -1,0 +1,16 @@
+# binários gerados pelo wails build
+build/bin/
+*.exe
+*.exe~
+
+# dados locais do painel (banco e backups de INI)
+*.db
+*.db-shm
+*.db-wal
+*.importado
+*.bak
+
+# ambiente local
+.claude/settings.local.json
+.vscode/
+.idea/
