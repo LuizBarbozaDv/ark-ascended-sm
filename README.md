@@ -1,10 +1,70 @@
 # Ark Ascended SM
 
-Gerenciador de servidores dedicados de **ARK: Survival Ascended** (ASA) para Windows.
+**Um painel para Windows que transforma a criação e a manutenção de um servidor privado de ARK: Survival Ascended (ASA) em formulários e botões, sem linha de comando nem edição de INI à mão.**
 
-É um único executável (`ark-ascended-sm.exe`), feito em **Go** com **[Wails v2](https://wails.io)**. A interface roda no WebView2 numa janela própria: sem navegador, sem servidor web e sem porta aberta. Os dados do painel ficam num banco **SQLite** local. As configurações do jogo continuam nos INIs do próprio servidor.
+## O problema: criar um servidor de ASA hoje
 
-A interface tem visual de caderno (papel pautado, marca-texto, post-its) e existe em **português (Brasil)** e **inglês**.
+Para montar um servidor dedicado de ASA no próprio PC, sem pagar hospedagem, o caminho oficial é cheio de passos manuais e de detalhes que só aparecem em fórum ou vídeo:
+
+1. **Baixar o servidor pelo SteamCMD.**
+   - Instalar o SteamCMD, uma ferramenta de linha de comando da Valve.
+   - Descobrir o App ID do servidor dedicado (`2430930`).
+   - Digitar algo como `+force_install_dir ... +login anonymous +app_update 2430930 validate +quit`.
+   - Repetir tudo isso a cada atualização do jogo.
+2. **Montar a linha de comando de início**, normalmente num `.bat`:
+   ```text
+   ArkAscendedServer.exe TheIsland_WP?listen?Port=7777?RCONEnabled=True?RCONPort=27020 -WinLiveMaxPlayers=20 -mods=928708,929420 -NoBattlEye
+   ```
+   Um `?` ou espaço fora do lugar e o servidor não sobe, ou sobe sem a opção, sem avisar.
+3. **Ajustar as regras do jogo em dois INIs**, o `GameUserSettings.ini` e o `Game.ini`:
+   - cada opção tem um arquivo e uma seção certos (`[ServerSettings]` ou `[/script/shootergame.shootergamemode]`);
+   - várias funcionam "ao contrário" (menor = mais rápido);
+   - o ARK **reescreve o `GameUserSettings.ini` ao fechar**: quem edita com o servidor ligado perde a alteração.
+4. **Instalar mods.**
+   - Procurar cada mod no site do CurseForge.
+   - Copiar o "Project ID" de cada um e colar na ordem certa no `-mods=`.
+5. **Operar no dia a dia.**
+   - Desligar sem corromper o save exige RCON (`SaveWorld` e depois `DoExit`) e um cliente RCON à parte.
+   - Se o servidor cair, alguém precisa notar e religar.
+   - A janela de console fica aberta na barra de tarefas o tempo todo.
+
+## A solução
+
+O **Ark Ascended SM** junta tudo isso num só programa:
+
+| Antes (manual) | Com o painel |
+|---|---|
+| Comandos do SteamCMD decorados | Botão **Atualizar**, com o progresso no console do painel |
+| `.bat` com a linha de comando montada à mão | **Formulário** (mapa, portas, senhas, jogadores, BattlEye, cluster) que gera e valida a linha de comando |
+| Procurar chaves em dois INIs | **Config Editor** com cerca de 80 opções em abas, slider, valor padrão e **taxa rápida** (2x, 3x, 5x, 10x num clique) |
+| Alteração perdida porque o servidor estava ligado | Alterações feitas com o servidor ligado ficam **pendentes** e são gravadas sozinhas quando ele para |
+| Copiar IDs de mods do site | **Mod Manager** com busca no CurseForge, botão Adicionar e setas para mudar a ordem de carregamento |
+| Cliente RCON separado para salvar e desligar | **Parar** salva o mundo e encerra pelo RCON; o **reinício automático** religa se o servidor cair |
+| Janela de console sempre aberta | A janela é **escondida** e o log aparece no próprio painel |
+
+### Quanto tempo economiza (estimativa)
+
+Os números abaixo são uma **estimativa** para quem monta um servidor de ASA pela primeira vez, a partir de cada passo descrito acima. Não é uma medição. O tempo do download em si (cerca de 10 GB pelo SteamCMD) é igual nos dois casos e ficou de fora.
+
+| Tarefa | Manual | Com o painel |
+|---|---:|---:|
+| Instalar o SteamCMD e baixar o servidor (descobrir comandos e App ID) | ~15 min | ~3 min |
+| Montar e testar a linha de comando de início | ~15 min | ~3 min |
+| Ajustar rates e regras nos dois INIs | ~30 min | ~5 min |
+| Encontrar mods e montar a lista `-mods=` | ~15 min | ~3 min |
+| Deixar RCON, desligamento seguro e reinício prontos | ~10 min | ~0 min (já vem pronto) |
+| **Primeira configuração** | **~85 min** | **~14 min** |
+
+**Economia estimada: cerca de 80% na primeira configuração**, e algo parecido no dia a dia: mudar rates (~10 → ~2 min), adicionar um mod (~8 → ~1 min) e atualizar o servidor (~5 min de comandos → 1 clique).
+
+> O painel não abre portas no roteador nem no firewall. Para outras pessoas entrarem pela internet, a porta do jogo (UDP) ainda precisa ser liberada à parte.
+
+## Como é feito
+
+- **Um único executável** (`ark-ascended-sm.exe`), feito em **Go** com **[Wails v2](https://wails.io)**. Não precisa instalar nada além do WebView2, que já vem no Windows 10 e 11.
+- **Interface numa janela própria**, sem navegador, sem servidor web e sem nenhuma porta aberta no PC.
+- **Dados do painel num SQLite local.** As configurações do jogo continuam nos INIs do próprio servidor, que são a fonte da verdade, então o servidor continua funcionando igual sem o painel.
+- **Visual de caderno** (papel pautado, marca-texto, post-its), em **português (Brasil)** e **inglês**.
 
 ---
 
