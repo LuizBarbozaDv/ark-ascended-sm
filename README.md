@@ -73,6 +73,8 @@ Os números abaixo são uma **estimativa** para quem monta um servidor de ASA pe
 ### Server Manager › Servers
 - **Criar, importar, duplicar, editar e excluir servidores.**
   - Importar lê uma instalação que já existe, a partir do `GameUserSettings.ini` dela.
+  - Mapa, portas, mods, cluster e argumentos extras vêm do script de início que estiver na pasta (`.bat`/`.cmd`, como o `start_server.bat`). Sem script, o mapa é o do save mais recente em `ShooterGame\Saved\SavedArks`.
+  - Mapas oficiais na lista: The Island, Scorched Earth, The Center, Aberration, Extinction, Ragnarok, Valguero, Astraeos, Lost Colony e Club ARK. Mapas de mod entram em "Outro".
   - Duplicar copia os INIs.
   - Excluir não apaga os arquivos do jogo.
 - **Instalar e atualizar** os arquivos do servidor pelo **SteamCMD** (veja [Comunicação com a Steam](#comunicação-com-a-steam)).

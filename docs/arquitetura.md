@@ -56,6 +56,7 @@ Não há framework de frontend, bundler nem `npm`.
 | `schema.go` | Lista declarativa das opções do Config Editor (`Setting`) e das abas (`ConfigTabs`). |
 | `schema_en.go` | Textos em inglês das opções, grupos e abas. |
 | `cluster.go` | Clusters: tipos, geração do `-clusterid`, validação da pasta e os bindings da aba Cluster (inclusive `ScanServerFolder`). |
+| `import_detect.go` | Na importação, lê mapa, portas, mods e cluster do script de início (`.bat`/`.cmd`) ou, sem ele, do save mais recente. |
 | `pending.go` | Alterações do Config Editor guardadas enquanto o servidor roda. |
 | `clamp.go` | `ClampItemStats` e os `ItemStatClamps` oficiais. |
 | `rcon.go` | Cliente Source RCON mínimo. |

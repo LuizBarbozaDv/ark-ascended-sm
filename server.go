@@ -276,6 +276,28 @@ func ReadExisting(dir string) (Server, error) {
 	sv.MaxPlayers = num("/Script/Engine.GameSession", "MaxPlayers", sv.MaxPlayers)
 	sv.ServerPassword = str("ServerSettings", "ServerPassword")
 	sv.AdminPassword = str("ServerSettings", "ServerAdminPassword")
+	// mapa, portas, mods e cluster vêm da linha de comando: script de início ou, sem ele, os saves
+	if _, line := findLaunchScript(sv.InstallDir); line != "" {
+		li := parseLaunchLine(line)
+		sv.Map = li.Map
+		if li.SessionName != "" {
+			sv.SessionName = li.SessionName
+		}
+		if li.Port > 0 {
+			sv.Port = li.Port
+		}
+		if li.RCONPort > 0 {
+			sv.RCONPort = li.RCONPort
+		}
+		if li.MaxPlayers > 0 {
+			sv.MaxPlayers = li.MaxPlayers
+		}
+		sv.Mods, sv.ClusterID = li.Mods, li.ClusterID
+		sv.BattlEye = !li.NoBattlEye
+		sv.ExtraArgs = strings.Join(li.Extra, " ")
+	} else if m := mapFromSaves(sv.InstallDir); m != "" {
+		sv.Map = m
+	}
 	sv.Name = sv.SessionName
 	if sv.Name == "" {
 		sv.Name = filepath.Base(sv.InstallDir)

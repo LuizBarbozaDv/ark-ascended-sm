@@ -86,7 +86,10 @@ async function applyLanguage(lang) {
   }
 }
 
-const MAPS = ['TheIsland_WP', 'ScorchedEarth_WP', 'TheCenter_WP', 'Aberration_WP', 'Extinction_WP', 'Ragnarok_WP', 'Valguero_WP'];
+// Mapas oficiais do ASA: [nome usado na linha de comando, nome exibido]
+const MAPS = [['TheIsland_WP', 'The Island'], ['ScorchedEarth_WP', 'Scorched Earth'], ['TheCenter_WP', 'The Center'],
+  ['Aberration_WP', 'Aberration'], ['Extinction_WP', 'Extinction'], ['Ragnarok_WP', 'Ragnarok'], ['Valguero_WP', 'Valguero'],
+  ['Astraeos_WP', 'Astraeos'], ['LostColony_WP', 'Lost Colony'], ['BobsMissions_WP', 'Club ARK']];
 const STATE = { stopped: 'PARADO', running: 'RODANDO', stopping: 'PARANDO…', updating: 'ATUALIZANDO…' };
 
 const st = {
@@ -409,7 +412,7 @@ function formHTML(v, mode) {
 
   return `<form id="srv-form" class="form-grid" autocomplete="off">
     ${field(tr('Nome no painel'), inp('name', v.name, 'required'))}
-    ${field(tr('Mapa'), inp('map', v.map, 'list="maps" required'), tr('Escolha da lista ou digite o nome de um mapa de mod.'))}
+    ${field(tr('Mapa'), mapPickerHTML(v.map), tr('Para um mapa de mod, escolha "Outro" e digite o nome dele (ex: Svartalfheim_WP).'))}
     ${field(tr('Pasta de instalação'),
       `<div class="with-btn">${inp('installDir', v.installDir, `placeholder="${esc(st.installRoot)}\\${tr('(nome do servidor)')}\"`)}
        <button type="button" class="btn" data-action="pick-install-dir">${icon('folder')}${tr('Escolher…')}</button></div>`,
@@ -433,12 +436,30 @@ function formHTML(v, mode) {
       ${isNew ? `<button type="button" class="btn" data-nav="servers">${tr('Cancelar')}</button>` : ''}
       <button class="btn primary" type="submit">${tr({ new: 'Criar servidor', import: 'Importar servidor', duplicate: 'Criar cópia', edit: 'Salvar alterações' }[mode])}</button>
     </div>
-  </form>
-  <datalist id="maps">${MAPS.map((m) => `<option value="${m}">`).join('')}</datalist>`;
+  </form>`;
+}
+
+// Lista dos mapas oficiais + "Outro" (mapa de mod), que mostra um campo de texto.
+function mapPickerHTML(value) {
+  const known = MAPS.some(([id]) => id === value);
+  return `<div class="map-pick">
+    <select data-map-pick>
+      ${MAPS.map(([id, label]) => `<option value="${id}" ${id === value ? 'selected' : ''}>${label}</option>`).join('')}
+      <option value="" ${known ? '' : 'selected'}>${tr('Outro (mapa de mod)…')}</option>
+    </select>
+    <input name="map" value="${esc(value)}" required ${known ? 'hidden' : ''} placeholder="${tr('ex: Svartalfheim_WP')}">
+  </div>`;
 }
 
 function bindForm() {
   const form = $('#srv-form');
+
+  const pick = form.querySelector('[data-map-pick]');
+  pick.addEventListener('change', () => {
+    form.map.hidden = !!pick.value;
+    form.map.value = pick.value;
+    if (!pick.value) form.map.focus();
+  });
 
   // Novo/duplicar: a pasta acompanha o nome (C:\ARKServers\Nome) até o usuário mexer nela.
   if (st.view === 'form' && ['new', 'duplicate'].includes(st.form.mode)) {

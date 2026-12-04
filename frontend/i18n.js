@@ -77,7 +77,6 @@ const EN = {
     'The settings (Game.ini and GameUserSettings.ini) will be copied from the source server. The game files need to be installed in the new folder.',
   'Nome no painel': 'Name in the panel',
   'Mapa': 'Map',
-  'Escolha da lista ou digite o nome de um mapa de mod.': 'Pick from the list or type the name of a mod map.',
   'Pasta de instalação': 'Install folder',
   '(nome do servidor)': '(server name)',
   'Pasta raiz do servidor (onde fica a pasta ShooterGame). Padrão: {root}\\Nome_do_servidor.':
@@ -306,4 +305,8 @@ const EN = {
   'Cluster apagado.': 'Cluster deleted.',
   'Pasta compartilhada do cluster': 'Cluster shared folder',
   'Pasta do cluster alterada. Vale no próximo início dos servidores.': 'Cluster folder changed. Takes effect the next time the servers start.',
+  // seletor de mapa
+  'Para um mapa de mod, escolha "Outro" e digite o nome dele (ex: Svartalfheim_WP).': 'For a mod map, choose "Other" and type its name (e.g. Svartalfheim_WP).',
+  'Outro (mapa de mod)…': 'Other (mod map)…',
+  'ex: Svartalfheim_WP': 'e.g. Svartalfheim_WP',
 };
