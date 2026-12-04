@@ -86,6 +86,13 @@ Os números abaixo são uma **estimativa** para quem monta um servidor de ASA pe
 - **Console por servidor.** Mostra o log do painel e do SteamCMD e envia comandos RCON.
 - **Uma cópia por vez.** Só uma instância do painel abre; abrir de novo traz a janela existente para a frente. Ao fechar com servidores rodando, o painel pergunta antes.
 
+### Server Manager › Cluster
+- **Encontra os servidores** nas subpastas de `C:\ARKServers` (as que têm o `ArkAscendedServer.exe`) e junta com os já cadastrados. Uma instalação que ainda não está no painel pode ser importada dali mesmo.
+- **Cria clusters** com um nome. O painel gera o `-clusterid` a partir do nome (por exemplo, `cluster-do-barboza`) e cria a pasta compartilhada em `C:\ARKServers\clusters\<id>`.
+- **Adiciona e tira servidores** do cluster com um clique. Funciona com o servidor rodando e vale no próximo início.
+- Servidores do mesmo cluster sobem com o mesmo `-clusterid` e o mesmo `-ClusterDirOverride`. É isso que deixa os jogadores levarem personagem, dinos e itens de um mapa para o outro pelo obelisco ou terminal.
+- Renomear o cluster não muda o `-clusterid`, então as transferências feitas continuam valendo. Apagar o cluster não apaga a pasta compartilhada.
+
 ### Config Editor
 - Cerca de 80 opções do `GameUserSettings.ini` e do `Game.ini`, organizadas numa **lista lateral por arquivo**: XP, Coleta, Doma, Breeding, Jogador, Dinos, Estruturas, Itens e loot, Mundo e Regras.
 - Controles próprios para cada tipo de valor: slider com campo numérico, interruptor e texto. Cada opção tem um botão "voltar ao padrão", e um valor vazio apaga a chave do INI.
@@ -136,10 +143,11 @@ O executável é `ShooterGame\Binaries\Win64\ArkAscendedServer.exe`. A linha de 
 
 ```text
 <Mapa>?listen?Port=<porta>?RCONEnabled=True?RCONPort=<rcon>[?ClampItemStats=True]
-  -WinLiveMaxPlayers=<n> [-mods=<ids>] [-NoBattlEye] [-clusterid=<id>] [-log] <args extras>
+  -WinLiveMaxPlayers=<n> [-mods=<ids>] [-NoBattlEye] [-clusterid=<id> [-ClusterDirOverride=<pasta>]] [-log] <args extras>
 ```
 
 - **Porta do jogo:** UDP. O ASA não usa porta de query separada; é o cliente Epic/Steam que lista o servidor.
+- **Cluster:** a pasta do `-ClusterDirOverride` não pode ter espaços, porque o ARK lê o valor direto da linha de comando.
 - **RCON:** TCP. O painel fala com ele em `127.0.0.1` usando o protocolo Source RCON ([rcon.go](rcon.go)) e a senha de admin do servidor.
 
 ---
@@ -191,9 +199,10 @@ O painel grava a lista de IDs (`servers.mods`, por exemplo `928708,929420`) e pa
 
 | O quê | Onde |
 |---|---|
-| Banco do painel (servidores, config, alterações pendentes) | `%APPDATA%\ArkAscendedSM\panel.db` (ou a pasta da variável `ARKSM_DATA`) |
+| Banco do painel (servidores, clusters, config, alterações pendentes) | `%APPDATA%\ArkAscendedSM\panel.db` (ou a pasta da variável `ARKSM_DATA`) |
 | Configurações do jogo (fonte da verdade) | `<servidor>\ShooterGame\Saved\Config\WindowsServer\GameUserSettings.ini` e `Game.ini` |
 | Backups de INI | `.bak` ao lado de cada INI |
+| Pasta compartilhada de cada cluster (uploads de personagens, dinos e itens) | `C:\ARKServers\clusters\<id>` (ou a pasta escolhida na aba Cluster) |
 
 > Se o painel for aberto de dentro de um app empacotado (MSIX), o Windows redireciona o `%APPDATA%` para uma pasta privada desse app. Na próxima vez que o painel abrir normalmente, ele importa sozinho os dados dessa pasta ([virtualized.go](virtualized.go)).
 

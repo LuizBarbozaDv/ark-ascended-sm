@@ -34,6 +34,7 @@ type Server struct {
 	BattlEye       bool      `json:"battlEye"`
 	AutoRestart    bool      `json:"autoRestart"`
 	HideConsole    bool      `json:"hideConsole"` // inicia sem a janela de console do ARK
+	ClusterDir     string    `json:"clusterDir"`  // pasta compartilhada do cluster (vem da tabela clusters; não é gravada em servers)
 	CreatedAt      time.Time `json:"createdAt"`
 }
 
@@ -204,6 +205,10 @@ func (sv *Server) LaunchArgs() []string {
 	}
 	if sv.ClusterID != "" {
 		args = append(args, "-clusterid="+sv.ClusterID)
+		if sv.ClusterDir != "" {
+			// pasta comum onde os servidores do cluster guardam os uploads (personagens, dinos, itens)
+			args = append(args, "-ClusterDirOverride="+sv.ClusterDir)
+		}
 	}
 	if !sv.HideConsole {
 		// -log mostra o log na janela de console. O ASA cria essa janela mesmo sem -log;

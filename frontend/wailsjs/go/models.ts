@@ -80,6 +80,47 @@ export namespace main {
 		    return a;
 		}
 	}
+	export class ClusterView {
+	    id: string;
+	    name: string;
+	    key: string;
+	    dir: string;
+	    // Go type: time
+	    createdAt: any;
+	    members: string[];
+	
+	    static createFrom(source: any = {}) {
+	        return new ClusterView(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.name = source["name"];
+	        this.key = source["key"];
+	        this.dir = source["dir"];
+	        this.createdAt = this.convertValues(source["createdAt"], null);
+	        this.members = source["members"];
+	    }
+	
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class ConfigTab {
 	    id: string;
 	    label: string;
@@ -98,6 +139,26 @@ export namespace main {
 	        this.icon = source["icon"];
 	        this.desc = source["desc"];
 	        this.quickRate = source["quickRate"];
+	    }
+	}
+	export class FoundServer {
+	    dir: string;
+	    folder: string;
+	    installed: boolean;
+	    serverId: string;
+	    serverName: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new FoundServer(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.dir = source["dir"];
+	        this.folder = source["folder"];
+	        this.installed = source["installed"];
+	        this.serverId = source["serverId"];
+	        this.serverName = source["serverName"];
 	    }
 	}
 	export class IniDoc {
@@ -184,6 +245,7 @@ export namespace main {
 	    battlEye: boolean;
 	    autoRestart: boolean;
 	    hideConsole: boolean;
+	    clusterDir: string;
 	    // Go type: time
 	    createdAt: any;
 	
@@ -211,6 +273,7 @@ export namespace main {
 	        this.battlEye = source["battlEye"];
 	        this.autoRestart = source["autoRestart"];
 	        this.hideConsole = source["hideConsole"];
+	        this.clusterDir = source["clusterDir"];
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	    }
 	
@@ -286,6 +349,7 @@ export namespace main {
 	    battlEye: boolean;
 	    autoRestart: boolean;
 	    hideConsole: boolean;
+	    clusterDir: string;
 	    // Go type: time
 	    createdAt: any;
 	    status: Status;
@@ -319,6 +383,7 @@ export namespace main {
 	        this.battlEye = source["battlEye"];
 	        this.autoRestart = source["autoRestart"];
 	        this.hideConsole = source["hideConsole"];
+	        this.clusterDir = source["clusterDir"];
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	        this.status = this.convertValues(source["status"], Status);
 	        this.command = source["command"];

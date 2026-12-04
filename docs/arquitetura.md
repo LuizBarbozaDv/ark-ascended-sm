@@ -49,12 +49,13 @@ Não há framework de frontend, bundler nem `npm`.
 | `main.go` | Abre o `Store`, importa dados virtualizados, cria a janela Wails (instância única, `OnBeforeClose`). |
 | `app.go` | Struct `App` e os bindings. Valida estado ("servidor precisa estar parado") e monta `ServerView`. |
 | `server.go` | Tipo `Server`, `PanelConfig`, validação (`normalize`), caminhos (`ExePath`, `IniPath`), `LaunchArgs`, `SyncIni`, `ReadExisting` (importar). |
-| `store.go` | SQLite (`modernc.org/sqlite`, sem CGO). Tabelas `servers` e `config`, `migrate()`, import do JSON legado. **Único lugar com SQL.** |
+| `store.go` | SQLite (`modernc.org/sqlite`, sem CGO). Tabelas `servers`, `clusters` e `config`, `migrate()`, import do JSON legado. **Único lugar com SQL.** |
 | `process.go` | `Manager`: estado por servidor (`stopped`, `running`, `stopping`, `updating`), início, parada via RCON, reinício automático, adoção, SteamCMD, `LogBuffer`. |
 | `proc_windows.go` / `proc_other.go` | Código específico do Windows: listar processos, esconder janelas (`hideConsoleWindows`/`keepConsoleHidden`), detectar MSIX. |
 | `ini.go` | Leitor e gravador de INI que preserva tudo (comentários, chaves duplicadas, UTF-16). `writeTextFile` grava de forma atômica e cria um `.bak`. |
 | `schema.go` | Lista declarativa das opções do Config Editor (`Setting`) e das abas (`ConfigTabs`). |
 | `schema_en.go` | Textos em inglês das opções, grupos e abas. |
+| `cluster.go` | Clusters: tipos, geração do `-clusterid`, validação da pasta e os bindings da aba Cluster (inclusive `ScanServerFolder`). |
 | `pending.go` | Alterações do Config Editor guardadas enquanto o servidor roda. |
 | `clamp.go` | `ClampItemStats` e os `ItemStatClamps` oficiais. |
 | `rcon.go` | Cliente Source RCON mínimo. |
@@ -67,6 +68,10 @@ Não há framework de frontend, bundler nem `npm`.
 
 **Banco** (`%APPDATA%\ArkAscendedSM\panel.db`):
 - **`servers`:** uma linha por servidor. Guarda id, nome, pasta, mapa, sessão, portas, senhas, `mods` (IDs separados por vírgula, na ordem de carregamento), cluster, args extras, BattlEye, reinício automático e `hide_console`.
+- **`clusters`:** id, nome, `cluster_key` (o valor do `-clusterid`, único e fixo depois de criado) e `dir` (pasta do `-ClusterDirOverride`; vazio = sem pasta compartilhada).
+  - O servidor aponta para o cluster pela coluna `servers.cluster_id`, que guarda a **chave**, não o id. Assim, bancos antigos com o Cluster ID digitado à mão continuam valendo.
+  - Ao abrir o banco, `adoptLegacyClusters` cria um cluster (sem pasta) para cada `cluster_id` que ainda não tem um.
+  - `Server.ClusterDir` é preenchido pelo `Store` a partir dessa tabela e não é gravado em `servers`.
 - **`config`:** pares chave e valor.
   - Chaves usadas: `steamcmdPath`, `language`, `curseforgeKey` e `dbid` (identifica o banco).
   - `pending:<serverID>` guarda um JSON `{settingID: valor}` com as alterações pendentes.

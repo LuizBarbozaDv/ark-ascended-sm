@@ -105,6 +105,24 @@ const selfTestJS = `(async () => {
     await A.SetServerMods((await A.ListServers())[0].id, mods0.split(',').map(Number));
     out.mmRestored = (await A.ListServers())[0].mods === mods0;
     try { await A.CFSearch('dino', 2, 0, 0); } catch (e) { out.cfNoKey = String(e); }
+    // aba Cluster: varredura da pasta, criar cluster, adicionar servidor pela tela e apagar
+    await click('[data-nav="cluster"]');
+    await sleep(800);
+    out.clusterPage = txt('#main .page-head') + ' | ativo: ' + txt('.nav-child.active');
+    out.clusterFound = [...document.querySelectorAll('.cl-row')].map((r) => r.innerText.replace(/\s+/g, ' ').trim());
+    const cv = await A.CreateCluster('Teste Selftest', (await A.ListServers())[0].installDir + '-cluster');
+    await click('[data-cl="rescan"]');
+    await sleep(600);
+    const sel = document.querySelector('[data-cl-add="' + cv.id + '"]');
+    sel.value = (await A.ListServers())[0].id;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    await sleep(800);
+    out.clusterCard = txt('.cl-card');
+    out.clusterCmd = ((await A.ListServers())[0].command.match(/-clusterid=\S+|-ClusterDirOverride=\S+/g) || []).join(' ');
+    await click('[data-nav="servers"]');
+    out.cardCluster = txt('.card-cluster');
+    await A.DeleteCluster(cv.id);
+    out.clusterAfterDelete = (await A.ListClusters()).length + ' | ' + ((await A.ListServers())[0].clusterId || '-');
     await click('[data-toggle="servermgr"]');
     out.collapsed = !document.querySelector('.nav-group').classList.contains('open');
     await click('[data-toggle="servermgr"]');

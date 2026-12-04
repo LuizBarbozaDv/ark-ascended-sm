@@ -12,9 +12,13 @@ export function CFTestKey(arg1:string):Promise<string>;
 
 export function ConfigTabs():Promise<Array<main.ConfigTab>>;
 
+export function CreateCluster(arg1:string,arg2:string):Promise<main.ClusterView>;
+
 export function CreateServer(arg1:main.Server,arg2:string):Promise<main.ServerView>;
 
 export function DefaultInstallDir(arg1:string,arg2:string):Promise<string>;
+
+export function DeleteCluster(arg1:string):Promise<void>;
 
 export function DeleteServer(arg1:string):Promise<void>;
 
@@ -27,6 +31,8 @@ export function GetSettings(arg1:string):Promise<Record<string, string>>;
 export function InspectInstall(arg1:string):Promise<main.Server>;
 
 export function InstallRoot():Promise<string>;
+
+export function ListClusters():Promise<Array<main.ClusterView>>;
 
 export function ListServers():Promise<Array<main.ServerView>>;
 
@@ -50,9 +56,13 @@ export function SaveIni(arg1:string,arg2:string,arg3:string):Promise<main.IniDoc
 
 export function SaveSettings(arg1:string,arg2:Record<string, string>):Promise<Record<string, string>>;
 
+export function ScanServerFolder():Promise<Array<main.FoundServer>>;
+
 export function Schema():Promise<Array<main.Setting>>;
 
 export function SetConfig(arg1:main.PanelConfig):Promise<main.PanelConfig>;
+
+export function SetServerCluster(arg1:string,arg2:string):Promise<main.ServerView>;
 
 export function SetServerMods(arg1:string,arg2:Array<number>):Promise<main.ServerView>;
 
@@ -61,5 +71,7 @@ export function Start(arg1:string):Promise<void>;
 export function Stop(arg1:string):Promise<void>;
 
 export function Update(arg1:string):Promise<void>;
+
+export function UpdateCluster(arg1:string,arg2:string,arg3:string):Promise<main.ClusterView>;
 
 export function UpdateServer(arg1:string,arg2:main.Server):Promise<main.ServerView>;

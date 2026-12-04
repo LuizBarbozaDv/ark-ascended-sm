@@ -22,12 +22,20 @@ export function ConfigTabs() {
   return window['go']['main']['App']['ConfigTabs']();
 }
 
+export function CreateCluster(arg1, arg2) {
+  return window['go']['main']['App']['CreateCluster'](arg1, arg2);
+}
+
 export function CreateServer(arg1, arg2) {
   return window['go']['main']['App']['CreateServer'](arg1, arg2);
 }
 
 export function DefaultInstallDir(arg1, arg2) {
   return window['go']['main']['App']['DefaultInstallDir'](arg1, arg2);
+}
+
+export function DeleteCluster(arg1) {
+  return window['go']['main']['App']['DeleteCluster'](arg1);
 }
 
 export function DeleteServer(arg1) {
@@ -52,6 +60,10 @@ export function InspectInstall(arg1) {
 
 export function InstallRoot() {
   return window['go']['main']['App']['InstallRoot']();
+}
+
+export function ListClusters() {
+  return window['go']['main']['App']['ListClusters']();
 }
 
 export function ListServers() {
@@ -98,12 +110,20 @@ export function SaveSettings(arg1, arg2) {
   return window['go']['main']['App']['SaveSettings'](arg1, arg2);
 }
 
+export function ScanServerFolder() {
+  return window['go']['main']['App']['ScanServerFolder']();
+}
+
 export function Schema() {
   return window['go']['main']['App']['Schema']();
 }
 
 export function SetConfig(arg1) {
   return window['go']['main']['App']['SetConfig'](arg1);
+}
+
+export function SetServerCluster(arg1, arg2) {
+  return window['go']['main']['App']['SetServerCluster'](arg1, arg2);
 }
 
 export function SetServerMods(arg1, arg2) {
@@ -120,6 +140,10 @@ export function Stop(arg1) {
 
 export function Update(arg1) {
   return window['go']['main']['App']['Update'](arg1);
+}
+
+export function UpdateCluster(arg1, arg2, arg3) {
+  return window['go']['main']['App']['UpdateCluster'](arg1, arg2, arg3);
 }
 
 export function UpdateServer(arg1, arg2) {

@@ -42,6 +42,9 @@ const ICON_PATHS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-5-5"/>',
   bolt: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
   code: '<path d="m8 6-6 6 6 6M16 6l6 6-6 6"/>',
+  network: '<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v4M12 11.5 6.5 17M12 11.5l5.5 5.5"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
   save: '<path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8M7 21v-7h10v7"/>',
@@ -88,7 +91,7 @@ const STATE = { stopped: 'PARADO', running: 'RODANDO', stopping: 'PARANDO…', u
 
 const st = {
   servers: [],
-  view: 'servers', // servers | server | form | config-editor | mod-manager
+  view: 'servers', // servers | server | form | cluster | config-editor | mod-manager
   selected: null, // id do servidor aberto em "server"
   tab: 'geral', // aba do detalhe: geral | console
   form: null, // { mode: 'new'|'import'|'duplicate', draft, copyFrom }
@@ -96,6 +99,7 @@ const st = {
   logSeq: 0,
   logTimer: null,
   installRoot: 'C:\\ARKServers', // substituído pelo valor do backend no início
+  clusters: [], // ClusterView[] (aba Cluster, formulário e cards)
 };
 
 // ---------- utilidades ----------
@@ -171,7 +175,7 @@ function randomPw() {
 
 function renderSidebar() {
   const childActive = (v) => (v === 'servers' ? ['servers', 'server', 'form'].includes(st.view) : st.view === v);
-  const groupActive = ['servers', 'server', 'form', 'config-editor', 'mod-manager'].includes(st.view);
+  const groupActive = ['servers', 'server', 'form', 'cluster', 'config-editor', 'mod-manager'].includes(st.view);
   const child = (view, ic, label, badge = '') =>
     `<button class="nav-item nav-child ${childActive(view) ? 'active' : ''}" data-nav="${view}">
       ${icon(ic)}<span class="lbl">${label}</span>${badge}</button>`;
@@ -190,6 +194,7 @@ function renderSidebar() {
         </button>
         <div class="nav-children">
           ${child('servers', 'list', 'Servers', `<span class="nav-badge">${total}</span>`)}
+          ${child('cluster', 'network', 'Cluster', st.clusters.length ? `<span class="nav-badge">${st.clusters.length}</span>` : '')}
           ${child('config-editor', 'sliders', 'Config Editor')}
           ${child('mod-manager', 'puzzle', 'Mod Manager')}
         </div>
@@ -232,6 +237,7 @@ function render() {
     case 'servers': main.innerHTML = serversPageHTML(); renderGrid(); break;
     case 'server': renderServerPage(); break;
     case 'form': main.innerHTML = formPageHTML(); bindForm(); break;
+    case 'cluster': run(openClusters); break;
     case 'config-editor': run(openConfigEditor); break;
     case 'mod-manager': run(openModManager); break;
   }
@@ -245,6 +251,7 @@ async function refresh() {
     if (!byId(st.selected)) return navigate('servers');
     renderDetailHead();
   }
+  if (st.view === 'cluster') clRenderStates();
   if (st.view === 'config-editor') ceRenderStatus();
   if (st.view === 'mod-manager') mmRenderStatus();
 }
@@ -309,6 +316,7 @@ function cardHTML(s) {
       <span class="chip">${icon('terminal')}RCON ${s.rconPort}</span>
       <span class="chip">${icon('users')}${s.maxPlayers} ${tr('jogadores')}${mods ? ` · ${mods} mod${mods > 1 ? 's' : ''}` : ''}</span>
     </div>
+    ${clusterOf(s) ? `<div class="card-cluster" data-nav="cluster" title="${tr('Abrir a aba Cluster')}">${icon('network')}${tr('Cluster')}: <b>${esc(clusterOf(s).name)}</b></div>` : ''}
     ${s.pending ? `<div class="card-info">${icon('clock')}${tr(s.pending === 1 ? '1 alteração do Config Editor será aplicada no próximo início.' : '{n} alterações do Config Editor serão aplicadas no próximo início.', { n: s.pending })}</div>` : ''}
     ${s.installed ? '' : `<div class="card-warn">${icon('alert')}${tr('Arquivos do servidor não instalados. Use Atualizar para baixar.')}</div>`}
     <div class="card-actions">
@@ -410,7 +418,7 @@ function formHTML(v, mode) {
     ${field(tr('Porta do jogo'), num('port', v.port), tr('UDP. Usa esta porta e a seguinte.'))}
     ${field(tr('Porta RCON'), num('rconPort', v.rconPort), tr('TCP. Usada pelo painel para salvar, parar e mandar comandos.'))}
     ${field(tr('Máximo de jogadores'), num('maxPlayers', v.maxPlayers, 255))}
-    ${field('Cluster ID', inp('clusterId', v.clusterId, `placeholder="${tr('(opcional)')}"`), tr('Servidores com o mesmo ID permitem transferências.'))}
+    ${field('Cluster', clusterSelectHTML('clusterId', v.clusterId), tr('Servidores no mesmo cluster permitem levar personagem, dinos e itens entre mapas. Crie clusters na aba Cluster.'))}
     ${field(tr('Senha para entrar'), inp('serverPassword', v.serverPassword, `placeholder="${tr('(sem senha)')}"`))}
     ${field(tr('Senha de admin'), inp('adminPassword', v.adminPassword), tr('Necessária para o RCON e para parar salvando o mundo.'))}
     ${field(tr('Mods (IDs do CurseForge)'), inp('mods', v.mods, `placeholder="${tr('ex: 928708, 929420')}"`), tr('Separados por vírgula.'), 'wide')}
@@ -481,6 +489,17 @@ function nextPorts() {
   return { port: 7777 + 2 * i, rconPort: 27020 + i };
 }
 
+// importDir abre o formulário de importação com os dados lidos da instalação.
+async function importDir(dir) {
+  const draft = await call('InspectInstall', dir);
+  const taken = new Set(st.servers.flatMap((o) => [o.port, o.port + 1, o.rconPort]));
+  if (taken.has(draft.port) || taken.has(draft.rconPort)) {
+    Object.assign(draft, nextPorts());
+    toast(tr('As portas dessa instalação já estão em uso por outro servidor; sugerimos portas livres.'), 'warn');
+  }
+  return openForm('import', { ...draft, autoRestart: true, hideConsole: true });
+}
+
 function openForm(mode, draft, copyFrom = '') {
   st.form = { mode, draft, copyFrom };
   navigate('form');
@@ -540,6 +559,210 @@ async function sendRcon(cmd) {
     appendLog((await call('Rcon', st.selected, cmd)) || tr('(sem resposta)'));
   } catch (e) {
     appendLog(e.message, 'err');
+  }
+}
+
+// ---------- Cluster ----------
+// Servidores no mesmo cluster sobem com o mesmo -clusterid e a mesma pasta compartilhada
+// (-ClusterDirOverride), o que permite levar personagem, dinos e itens entre os mapas.
+
+const cl = { found: [] };
+const clusterOf = (s) => (s?.clusterId ? st.clusters.find((c) => c.key === s.clusterId) : null);
+
+function clusterSelectHTML(name, value, attrs = '') {
+  const known = st.clusters.some((c) => c.key === value);
+  return `<select name="${name}" ${attrs}>
+    <option value="">${tr('Nenhum')}</option>
+    ${st.clusters.map((c) => `<option value="${esc(c.key)}" ${c.key === value ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}
+    ${value && !known ? `<option value="${esc(value)}" selected>${esc(value)}</option>` : ''}
+  </select>`;
+}
+
+async function clLoad() {
+  const [clusters, found] = await Promise.all([call('ListClusters'), call('ScanServerFolder')]);
+  st.clusters = clusters || [];
+  cl.found = found || [];
+}
+
+async function openClusters() {
+  await clLoad();
+  $('#main').innerHTML = `<div class="page cl">
+    <div class="page-head">
+      <div>
+        <h1 class="title">Cluster</h1>
+        <p class="subtitle">${tr('Junte servidores num cluster para os jogadores levarem personagem, dinos e itens de um mapa para outro.')}</p>
+      </div>
+      <div class="head-actions">
+        <button class="btn" data-cl="rescan">${icon('search')}${tr('Procurar servidores')}</button>
+        <button class="btn primary" data-cl="new">${icon('plus')}${tr('Novo cluster')}</button>
+      </div>
+    </div>
+    <div id="cl-body"></div>
+  </div>`;
+  $('#cl-body').addEventListener('click', (e) => run(() => clAction(e)));
+  $('#main .head-actions').addEventListener('click', (e) => run(() => clAction(e)));
+  $('#cl-body').addEventListener('change', (e) => run(() => clChange(e)));
+  clRender();
+  renderSidebar();
+}
+
+function clRender() {
+  const el = $('#cl-body');
+  if (!el) return;
+  const anyRunning = st.clusters.some((c) => c.members.some((id) => byId(id)?.status.state !== 'stopped'));
+  el.innerHTML = `
+    ${anyRunning ? `<div class="banner">${icon('info')}<div>${tr('Mudanças no cluster (entrar, sair ou trocar a pasta) valem a partir do próximo início de cada servidor.')}</div></div>` : ''}
+    ${st.clusters.length ? `<div class="grid cl-grid">${st.clusters.map(clCardHTML).join('')}</div>`
+      : `<div class="empty">${icon('network')}<h3>${tr('Nenhum cluster ainda')}</h3>
+        <p>${tr('Crie um cluster e adicione os servidores que vão fazer parte dele. Todos precisam estar cadastrados no painel e usar portas diferentes.')}</p>
+        <div class="head-actions"><button class="btn primary" data-cl="new">${icon('plus')}${tr('Novo cluster')}</button></div></div>`}
+    <h2 class="cl-sec">${icon('folder')}${tr('Servidores em {root}', { root: esc(st.installRoot) })}</h2>
+    ${clFoundHTML()}`;
+}
+
+function clCardHTML(c) {
+  const members = c.members.map(byId).filter(Boolean);
+  const others = st.servers.filter((s) => s.clusterId !== c.key);
+  return `<article class="srv-card cl-card" data-cluster="${c.id}">
+    <div class="card-top">
+      <span class="badge">${members.length === 1 ? tr('1 servidor') : tr('{n} servidores', { n: members.length })}</span>
+      <span class="spacer"></span>
+      <button class="btn icon" data-cl="rename" title="${tr('Renomear')}">${icon('edit')}</button>
+      <button class="btn icon danger" data-cl="delete" title="${tr('Apagar cluster')}">${icon('trash')}</button>
+    </div>
+    <h3 class="card-name">${esc(c.name)}</h3>
+    <div class="cl-key mono" title="${tr('Valor usado no -clusterid')}">-clusterid=${esc(c.key)}</div>
+    ${c.dir
+      ? `<div class="card-path" title="${esc(c.dir)}">${icon('folder')}<span>${esc(c.dir)}</span></div>
+        <div class="cl-dir-acts">
+          <button class="btn" data-cl="open-dir">${icon('folder')}${tr('Abrir pasta')}</button>
+          <button class="btn" data-cl="pick-dir">${icon('edit')}${tr('Trocar pasta')}</button>
+        </div>`
+      : `<div class="card-warn">${icon('alert')}<span>${tr('Sem pasta compartilhada: cada servidor guarda as transferências na própria pasta, então elas só funcionam se todos estiverem na mesma instalação.')}</span></div>
+        <div class="cl-dir-acts"><button class="btn" data-cl="default-dir">${icon('folder')}${tr('Usar pasta padrão')}</button>
+          <button class="btn" data-cl="pick-dir">${icon('edit')}${tr('Escolher pasta')}</button></div>`}
+    <div class="cl-members">
+      ${members.length ? members.map((s) => `<div class="cl-member" data-sid="${s.id}">
+          <span class="badge ${s.status.state}" data-cl-state="${s.id}">${tr(STATE[s.status.state])}</span>
+          <div class="cl-m-info"><b>${esc(s.name)}</b><span class="muted small">${esc(s.map)} · ${tr('porta')} ${s.port}</span></div>
+          <button class="btn icon" data-cl="remove" title="${tr('Tirar do cluster')}">${icon('x')}</button>
+        </div>`).join('')
+        : `<div class="mm-empty">${icon('info')}${tr('Nenhum servidor neste cluster.')}</div>`}
+    </div>
+    <div class="cl-add">
+      <select data-cl-add="${c.id}" ${others.length ? '' : 'disabled'}>
+        <option value="">${others.length ? tr('+ Adicionar servidor…') : tr('Todos os servidores já estão aqui')}</option>
+        ${others.map((s) => `<option value="${s.id}">${esc(s.name)}${clusterOf(s) ? ` (${tr('sai de {c}', { c: esc(clusterOf(s).name) })})` : ''}</option>`).join('')}
+      </select>
+    </div>
+  </article>`;
+}
+
+function clFoundHTML() {
+  if (!cl.found.length) {
+    return `<div class="empty small-empty">${icon('search')}<p>${tr('Nenhuma instalação do ASA encontrada em {root}.', { root: esc(st.installRoot) })}</p></div>`;
+  }
+  return `<div class="card cl-found">${cl.found.map((f) => {
+    const s = f.serverId ? byId(f.serverId) : null;
+    return `<div class="cl-row">
+      <span class="cl-row-ic">${icon(s ? 'server' : 'folder')}</span>
+      <div class="cl-row-info">
+        <b>${esc(s ? s.name : f.folder)}</b>
+        <span class="muted small mono">${esc(f.dir)}</span>
+      </div>
+      ${s
+        ? `${s.status.state !== 'stopped' ? `<span class="badge ${s.status.state}" data-cl-state="${s.id}">${tr(STATE[s.status.state])}</span>` : ''}
+          <label class="cl-pick">${icon('network')}${clusterSelectHTML('cluster', s.clusterId, `data-cl-set="${s.id}"`)}</label>`
+        : `<span class="muted small">${tr(f.installed ? 'Não cadastrado no painel' : 'Sem o executável do servidor')}</span>
+          <button class="btn" data-cl="import" data-dir="${esc(f.dir)}" ${f.installed ? '' : 'disabled'}>${icon('import')}${tr('Importar')}</button>`}
+    </div>`;
+  }).join('')}</div>`;
+}
+
+// Atualiza só os selos de estado (o refresh roda a cada 3 s e não deve fechar um select aberto).
+function clRenderStates() {
+  document.querySelectorAll('[data-cl-state]').forEach((el) => {
+    const s = byId(el.dataset.clState);
+    if (!s) return;
+    el.className = `badge ${s.status.state}`;
+    el.textContent = tr(STATE[s.status.state]);
+  });
+}
+
+async function clReload() {
+  await clLoad();
+  st.servers = await call('ListServers');
+  clRender();
+  renderSidebar();
+}
+
+async function clSetServer(serverId, clusterId) {
+  const s = byId(serverId);
+  const sv = await call('SetServerCluster', serverId, clusterId);
+  await clReload();
+  const c = st.clusters.find((x) => x.id === clusterId);
+  const later = s && s.status.state !== 'stopped' ? ` ${tr('Vale no próximo início.')}` : '';
+  toast((c ? tr('{s} entrou no cluster {c}.', { s: sv.name, c: c.name }) : tr('{s} saiu do cluster.', { s: sv.name })) + later);
+}
+
+async function clChange(e) {
+  const add = e.target.dataset.clAdd;
+  if (add && e.target.value) return clSetServer(e.target.value, add);
+  const set = e.target.dataset.clSet;
+  if (set !== undefined) {
+    const c = st.clusters.find((x) => x.key === e.target.value);
+    return clSetServer(set, c ? c.id : '');
+  }
+}
+
+async function clAction(e) {
+  const b = e.target.closest('[data-cl]');
+  if (!b) return;
+  const card = b.closest('[data-cluster]');
+  const c = card ? st.clusters.find((x) => x.id === card.dataset.cluster) : null;
+  switch (b.dataset.cl) {
+    case 'rescan':
+      await clReload();
+      return toast(tr('{n} instalação(ões) encontrada(s).', { n: cl.found.length }));
+    case 'new': {
+      const name = await ask({ title: tr('Novo cluster'), message: tr('Nome do cluster (só aparece no painel). A pasta compartilhada fica em {root}\\clusters.', { root: st.installRoot }),
+        ok: tr('Criar'), input: true, placeholder: tr('ex: Cluster do Barboza') });
+      if (!name) return;
+      const v = await call('CreateCluster', name, '');
+      await clReload();
+      return toast(tr('Cluster {c} criado. Agora adicione os servidores.', { c: v.name }));
+    }
+    case 'rename': {
+      const name = await ask({ title: tr('Renomear cluster'), message: tr('O -clusterid ({k}) continua o mesmo, então as transferências não se perdem.', { k: c.key }),
+        ok: tr('Salvar'), input: true, placeholder: c.name });
+      if (!name) return;
+      await call('UpdateCluster', c.id, name, c.dir);
+      return clReload();
+    }
+    case 'delete': {
+      const ok = await ask({ title: tr('Apagar o cluster {c}?', { c: c.name }), danger: true, ok: tr('Apagar'),
+        message: tr('Os servidores saem do cluster no próximo início. A pasta compartilhada e os personagens, dinos e itens enviados para ela não são apagados.') });
+      if (!ok) return;
+      await call('DeleteCluster', c.id);
+      await clReload();
+      return toast(tr('Cluster apagado.'));
+    }
+    case 'remove':
+      return clSetServer(b.closest('[data-sid]').dataset.sid, '');
+    case 'open-dir':
+      return call('OpenFolder', c.dir);
+    case 'default-dir':
+      await call('UpdateCluster', c.id, c.name, `${st.installRoot}\\clusters\\${c.key}`);
+      return clReload();
+    case 'pick-dir': {
+      const dir = await call('PickFolder', tr('Pasta compartilhada do cluster'), c.dir || st.installRoot);
+      if (!dir) return;
+      await call('UpdateCluster', c.id, c.name, dir);
+      await clReload();
+      return toast(tr('Pasta do cluster alterada. Vale no próximo início dos servidores.'));
+    }
+    case 'import':
+      return importDir(b.dataset.dir);
   }
 }
 
@@ -1257,13 +1480,7 @@ async function action(name, el) {
     case 'import': {
       const dir = await call('PickFolder', tr('Selecione a pasta do servidor ASA (onde fica a pasta ShooterGame)'), st.installRoot);
       if (!dir) return;
-      const draft = await call('InspectInstall', dir);
-      const taken = new Set(st.servers.flatMap((o) => [o.port, o.port + 1, o.rconPort]));
-      if (taken.has(draft.port) || taken.has(draft.rconPort)) {
-        Object.assign(draft, nextPorts());
-        toast(tr('As portas dessa instalação já estão em uso por outro servidor; sugerimos portas livres.'), 'warn');
-      }
-      return openForm('import', { ...draft, autoRestart: true, hideConsole: true });
+      return importDir(dir);
     }
     case 'duplicate':
       return openForm('duplicate', { ...s, name: `${s.name} ${tr('(cópia)')}`, sessionName: `${s.sessionName} 2`, installDir: '', ...nextPorts() }, s.id);
@@ -1407,6 +1624,7 @@ async function init() {
   setLanguage((await call('GetConfig')).language);
   st.packaged = await call('Packaged').catch(() => false);
   st.installRoot = await call('InstallRoot');
+  st.clusters = (await call('ListClusters')) || [];
   await refresh();
   navigate('servers');
   setInterval(() => refresh().catch(() => {}), 3000);

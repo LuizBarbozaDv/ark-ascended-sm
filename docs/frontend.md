@@ -14,7 +14,8 @@ A interface fica toda em `frontend/`. Ela é HTML, CSS e JS puro, sem build: o W
 
 - **`st` é o estado global da navegação:**
   - lista de servidores;
-  - `view`: `servers`, `server`, `form`, `config-editor` ou `mod-manager`;
+  - `view`: `servers`, `server`, `form`, `cluster`, `config-editor` ou `mod-manager`;
+  - `clusters` (`ListClusters`), usados na aba Cluster, no select do formulário e no card do servidor;
   - servidor e aba abertos;
   - rascunho do formulário.
 - **`navigate(view, extra)`** muda o estado e chama `render()`, que monta o `#main` com template strings.
@@ -30,8 +31,9 @@ O Config Editor (`ce`) e o Mod Manager (`mm`) têm estado próprio:
   - `saved` (vindo do Go), `edits` (ainda não salvas) e `pending` (guardadas, esperando o servidor parar);
   - `ini` (estado do INI avançado).
 - **`mm`:** servidor, lista instalada, busca, ordenação, classe e página de resultados.
+- **`cl`:** `found`, o resultado de `ScanServerFolder`. Na aba Cluster, o `refresh()` só atualiza os selos de estado (`clRenderStates`), para não fechar um select aberto.
 
-Ações de botões usam `data-action="..."`, tratado num único `click` delegado na seção "ações". O Config Editor e o Mod Manager também usam `data-cetab` e `data-mm`.
+Ações de botões usam `data-action="..."`, tratado num único `click` delegado na seção "ações". O Config Editor, o Mod Manager e a aba Cluster também usam `data-cetab`, `data-mm` e `data-cl`.
 
 ## Convenções
 

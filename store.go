@@ -48,6 +48,13 @@ CREATE TABLE IF NOT EXISTS servers (
 CREATE TABLE IF NOT EXISTS config (
 	key   TEXT PRIMARY KEY,
 	value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS clusters (
+	id          TEXT PRIMARY KEY,
+	name        TEXT NOT NULL,
+	cluster_key TEXT NOT NULL UNIQUE,
+	dir         TEXT NOT NULL DEFAULT '',
+	created_at  TEXT NOT NULL
 );`
 
 const serverCols = `id, name, game, install_dir, map, session_name, port, query_port, rcon_port,
@@ -74,6 +81,10 @@ func OpenStore(dir string) (*Store, error) {
 	}
 	s := &Store{db: db}
 	if err := s.importLegacyJSON(dir); err != nil {
+		db.Close()
+		return nil, err
+	}
+	if err := s.adoptLegacyClusters(); err != nil {
 		db.Close()
 		return nil, err
 	}
@@ -136,7 +147,14 @@ func (s *Store) list() ([]Server, error) {
 		}
 		out = append(out, sv)
 	}
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	dirs := s.clusterDirs()
+	for i := range out {
+		out[i].ClusterDir = dirs[out[i].ClusterID]
+	}
+	return out, nil
 }
 
 func (s *Store) List() []Server {
@@ -156,6 +174,7 @@ func (s *Store) Get(id string) (Server, bool) {
 		}
 		return Server{}, false
 	}
+	sv.ClusterDir = s.clusterDirs()[sv.ClusterID]
 	return sv, true
 }
 
@@ -216,6 +235,116 @@ func (s *Store) Delete(id string) error {
 	}
 	if n, _ := res.RowsAffected(); n == 0 {
 		return errNotFound
+	}
+	return nil
+}
+
+// --- clusters ---
+// Servidores no mesmo cluster têm servers.cluster_id = clusters.cluster_key.
+
+func scanCluster(r scanner) (Cluster, error) {
+	var c Cluster
+	var created string
+	if err := r.Scan(&c.ID, &c.Name, &c.Key, &c.Dir, &created); err != nil {
+		return c, err
+	}
+	c.CreatedAt, _ = time.Parse(time.RFC3339Nano, created)
+	return c, nil
+}
+
+func (s *Store) Clusters() []Cluster {
+	out := []Cluster{}
+	rows, err := s.db.Query(`SELECT id, name, cluster_key, dir, created_at FROM clusters ORDER BY created_at, id`)
+	if err != nil {
+		log.Printf("banco: listando clusters: %v", err)
+		return out
+	}
+	defer rows.Close()
+	for rows.Next() {
+		c, err := scanCluster(rows)
+		if err != nil {
+			log.Printf("banco: lendo cluster: %v", err)
+			continue
+		}
+		out = append(out, c)
+	}
+	return out
+}
+
+func (s *Store) Cluster(id string) (Cluster, bool) {
+	c, err := scanCluster(s.db.QueryRow(`SELECT id, name, cluster_key, dir, created_at FROM clusters WHERE id = ?`, id))
+	return c, err == nil
+}
+
+// clusterDirs devolve a pasta compartilhada de cada cluster, pela chave.
+func (s *Store) clusterDirs() map[string]string {
+	out := map[string]string{}
+	for _, c := range s.Clusters() {
+		out[c.Key] = c.Dir
+	}
+	return out
+}
+
+func (s *Store) CreateCluster(c Cluster) error {
+	_, err := s.db.Exec(`INSERT INTO clusters (id, name, cluster_key, dir, created_at) VALUES (?,?,?,?,?)`,
+		c.ID, c.Name, c.Key, c.Dir, c.CreatedAt.UTC().Format(time.RFC3339Nano))
+	return err
+}
+
+func (s *Store) UpdateCluster(c Cluster) error {
+	_, err := s.db.Exec(`UPDATE clusters SET name = ?, dir = ? WHERE id = ?`, c.Name, c.Dir, c.ID)
+	return err
+}
+
+// DeleteCluster apaga o cluster e tira os servidores dele.
+func (s *Store) DeleteCluster(c Cluster) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`UPDATE servers SET cluster_id = '' WHERE cluster_id = ?`, c.Key); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`DELETE FROM clusters WHERE id = ?`, c.ID); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func (s *Store) SetServerClusterKey(serverID, key string) error {
+	res, err := s.db.Exec(`UPDATE servers SET cluster_id = ? WHERE id = ?`, key, serverID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return errNotFound
+	}
+	return nil
+}
+
+// adoptLegacyClusters cria um cluster para cada Cluster ID digitado à mão nas versões
+// antigas (antes da aba Cluster), sem pasta compartilhada, para não mudar o comportamento.
+func (s *Store) adoptLegacyClusters() error {
+	rows, err := s.db.Query(`SELECT DISTINCT cluster_id FROM servers WHERE cluster_id <> ''
+		AND cluster_id NOT IN (SELECT cluster_key FROM clusters)`)
+	if err != nil {
+		return err
+	}
+	var keys []string
+	for rows.Next() {
+		var k string
+		if err := rows.Scan(&k); err != nil {
+			rows.Close()
+			return err
+		}
+		keys = append(keys, k)
+	}
+	rows.Close()
+	for _, k := range keys {
+		if err := s.CreateCluster(Cluster{ID: newID(), Name: k, Key: k, CreatedAt: time.Now()}); err != nil {
+			return err
+		}
 	}
 	return nil
 }
