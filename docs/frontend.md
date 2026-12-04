@@ -7,7 +7,7 @@ A interface fica toda em `frontend/`. Ela é HTML, CSS e JS puro, sem build: o W
 | `index.html` | Esqueleto (`#sidebar`, `#topbar`, `#main`), diálogos (`#cfg-dialog`, `#ask-dialog`) e `#toasts`. Carrega `i18n.js` antes de `app.js`. |
 | `app.js` | Toda a lógica da interface, dividida em seções `// ---------- nome ----------`. |
 | `i18n.js` | Dicionário `EN` (texto em português → inglês). |
-| `style.css` | Tema "caderno". |
+| `style.css` | Tema claro minimalista. |
 | `logo.svg` | Logo, também usado como ícone do app (`build/appicon.png` e `build/windows/icon.ico` são gerados a partir dele). |
 
 ## Estado e renderização
@@ -47,19 +47,19 @@ Ações de botões usam `data-action="..."`, tratado num único `click` delegado
 - Para confirmar, use `await ask({ title, message, ok, danger })`. Ele resolve no `submit` do formulário, porque o evento `close` do `<dialog>` não dispara quando o WebView2 está minimizado.
 - Ícones são SVG de traço no objeto de ícones no topo do `app.js`. Para usar, chame `icon('nome')`.
 
-## Tema "caderno" (`style.css`)
+## Tema claro minimalista (`style.css`)
 
 - As variáveis ficam em `:root`:
-  - papel: `--paper`, `--sheet`, `--rule`, `--margin`;
-  - tinta: `--ink`, `--accent`;
-  - marca-texto: `--hl`;
-  - estados: `--ok`, `--warn`, `--danger`;
-  - outros: `--wobble` (borda irregular) e `--hand` (fonte dos títulos, Segoe UI Variable Display).
-- A área principal é uma folha pautada, com linhas azuis e margem vermelha.
-- O menu lateral é a capa do caderno, com espiral.
-- Os cards são folhas com fita adesiva.
-- Os toasts e a barra de salvar são post-its.
-- Os botões têm contorno de "caneta" e sombra sólida.
+  - superfícies: `--bg` (fundo), `--surface` (cards, menu, campos), `--surface-2`, `--hover`;
+  - bordas: `--line`, `--line-2`;
+  - texto: `--ink` (títulos), `--text`, `--muted`, `--dim` (ícones);
+  - destaque: `--accent` e `--accent-bg` (um único azul);
+  - estados: `--ok`, `--warn`, `--danger`, cada um com `-bg` e, para os selos, `-dot`;
+  - forma: `--radius`, `--radius-lg`, `--shadow`, `--shadow-lg`; `--head` é a fonte dos títulos (Segoe UI Variable Display).
+- Menu lateral e topo brancos com borda fina; área principal em cinza bem claro.
+- Cards brancos com borda de 1 px e sombra leve. O estado aparece como selo com ponto colorido (`.badge`).
+- O console é escuro (`#log`), para o log ficar legível; toasts e a barra de salvar também são escuros.
+- Contraste: texto secundário em `--muted` (#5d6675) passa 4,5:1 no branco e no `--bg`.
 - Fontes: só fontes do Windows (Segoe UI Variable, Segoe UI, Consolas), porque o app precisa funcionar offline.
 
 ## Como conferir mudanças visuais sem o app

@@ -64,7 +64,7 @@ Os números abaixo são uma **estimativa** para quem monta um servidor de ASA pe
 - **Um único executável** (`ark-ascended-sm.exe`), feito em **Go** com **[Wails v2](https://wails.io)**. Não precisa instalar nada além do WebView2, que já vem no Windows 10 e 11.
 - **Interface numa janela própria**, sem navegador, sem servidor web e sem nenhuma porta aberta no PC.
 - **Dados do painel num SQLite local.** As configurações do jogo continuam nos INIs do próprio servidor, que são a fonte da verdade, então o servidor continua funcionando igual sem o painel.
-- **Visual de caderno** (papel pautado, marca-texto, post-its), em **português (Brasil)** e **inglês**.
+- **Visual claro e minimalista** (superfícies brancas, bordas finas, um único azul de destaque), em **português (Brasil)** e **inglês**.
 
 ---
 
