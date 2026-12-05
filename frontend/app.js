@@ -324,7 +324,7 @@ function cardHTML(s) {
     ${s.installed ? '' : `<div class="card-warn">${icon('alert')}${tr('Arquivos do servidor não instalados. Use Atualizar para baixar.')}</div>`}
     <div class="card-actions">
       ${startStop}
-      <button class="btn" data-action="restart" data-id="${s.id}" ${running ? '' : 'disabled'} title="${tr('Reiniciar')}">${icon('restart')}</button>
+      <button class="btn" data-action="restart" data-id="${s.id}" ${running ? '' : 'disabled'} title="${tr('Salva o mundo, fecha e inicia de novo')}">${icon('restart')}${tr('Reiniciar')}</button>
       <button class="btn ${s.installed ? '' : 'warn'}" data-action="update" data-id="${s.id}" ${stopped ? '' : 'disabled'}
         title="${tr('Instala ou atualiza os arquivos pelo SteamCMD')}">${icon('download')}${tr(s.installed ? 'Atualizar' : 'Instalar')}</button>
       <span class="grow"></span>
@@ -1514,9 +1514,15 @@ async function action(name, el) {
       toast(tr('Iniciando {n} servidor(es)…', { n: list.length }));
       return refresh();
     }
+    case 'restart': {
+      const s = byId(id);
+      const ok = await ask({ title: tr('Reiniciar {s}?', { s: s ? s.name : '' }), ok: tr('Reiniciar'),
+        message: tr('O painel salva o mundo, fecha o servidor e inicia de novo. Quem estiver conectado cai e pode entrar de novo quando ele voltar. Alterações pendentes do Config Editor são aplicadas agora.') });
+      if (!ok) return;
+    }
+    // falls through
     case 'start':
     case 'stop':
-    case 'restart':
       await call({ start: 'Start', stop: 'Stop', restart: 'Restart' }[name], id);
       toast(tr({ start: 'Iniciando servidor…', stop: 'Parando servidor (salvando o mundo)…', restart: 'Reiniciando servidor…' }[name]));
       return refresh();

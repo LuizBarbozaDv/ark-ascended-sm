@@ -309,4 +309,8 @@ const EN = {
   'Para um mapa de mod, escolha "Outro" e digite o nome dele (ex: Svartalfheim_WP).': 'For a mod map, choose "Other" and type its name (e.g. Svartalfheim_WP).',
   'Outro (mapa de mod)…': 'Other (mod map)…',
   'ex: Svartalfheim_WP': 'e.g. Svartalfheim_WP',
+  // reiniciar
+  'Salva o mundo, fecha e inicia de novo': 'Saves the world, closes and starts again',
+  'Reiniciar {s}?': 'Restart {s}?',
+  'O painel salva o mundo, fecha o servidor e inicia de novo. Quem estiver conectado cai e pode entrar de novo quando ele voltar. Alterações pendentes do Config Editor são aplicadas agora.': 'The panel saves the world, closes the server and starts it again. Connected players are dropped and can rejoin when it is back. Pending Config Editor changes are applied now.',
 };
