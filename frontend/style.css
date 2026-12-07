@@ -408,3 +408,16 @@ input[type=range]:focus { box-shadow: none; }
 .map-pick { display: flex; gap: 8px; }
 .map-pick select { flex: 1; min-width: 0; }
 .map-pick input { flex: 1; min-width: 0; }
+
+/* ---------- linhas pretas: estrutura em tinta sobre o branco ---------- */
+.sidebar { border-right-color: var(--ink); }
+.topbar { border-bottom-color: var(--ink); }
+.page-head { padding-bottom: 18px; border-bottom: 1px solid var(--ink); }
+.nav-child.active { box-shadow: inset 3px 0 0 var(--ink); border-radius: 0 6px 6px 0; }
+.srv-card, .card { border-color: var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.srv-card { transition: transform .1s, box-shadow .1s; }
+.srv-card:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+.chips { border-color: var(--ink); }
+.card-actions { border-top-color: var(--ink); }
+.status-card { border-color: var(--ink); }
+.tabs { border-bottom-color: var(--ink); }
