@@ -43,6 +43,7 @@ type PanelConfig struct {
 	SteamCMDPath  string `json:"steamcmdPath"`
 	Language      string `json:"language"` // "pt-BR" ou "en"
 	CurseForgeKey string `json:"curseforgeKey"`
+	Theme         string `json:"theme"` // "light", "dark" ou "system"
 }
 
 var errNotFound error = notFoundError{}

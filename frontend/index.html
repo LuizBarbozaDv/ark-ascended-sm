@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Ark Ascended SM</title>
   <link rel="stylesheet" href="style.css">
+  <script>
+    // aplica o tema salvo antes de desenhar, para não piscar branco no modo escuro
+    (function () {
+      var t = localStorage.getItem('theme');
+      if (t === 'system') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+    })();
+  </script>
 </head>
 <body>
   <aside class="sidebar" id="sidebar"></aside>
@@ -23,6 +31,14 @@
         <select name="language">
           <option value="pt-BR">Português (Brasil)</option>
           <option value="en">English</option>
+        </select>
+      </label>
+      <label class="field">
+        <span data-i18n>Tema</span>
+        <select name="theme">
+          <option value="light" data-i18n>Claro</option>
+          <option value="dark" data-i18n>Escuro</option>
+          <option value="system" data-i18n>Igual ao Windows</option>
         </select>
       </label>
       <label class="field">

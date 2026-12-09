@@ -41,8 +41,20 @@ func TestStoreCRUD(t *testing.T) {
 	if err := s.SetConfig(PanelConfig{SteamCMDPath: `"C:\steamcmd\steamcmd.exe"`}); err != nil {
 		t.Fatal(err)
 	}
-	if c := s.Config(); c.SteamCMDPath != `C:\steamcmd\steamcmd.exe` {
+	if c := s.Config(); c.SteamCMDPath != `C:\steamcmd\steamcmd.exe` || c.Theme != "light" {
 		t.Fatalf("config = %+v", c)
+	}
+	if err := s.SetConfig(PanelConfig{Theme: "dark"}); err != nil {
+		t.Fatal(err)
+	}
+	if c := s.Config(); c.Theme != "dark" {
+		t.Fatalf("tema = %q", c.Theme)
+	}
+	if err := s.SetConfig(PanelConfig{Theme: "roxo"}); err != nil {
+		t.Fatal(err)
+	}
+	if c := s.Config(); c.Theme != "light" {
+		t.Fatalf("tema inválido virou %q", c.Theme)
 	}
 
 	if err := s.Delete(a.ID); err != nil {

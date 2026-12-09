@@ -65,7 +65,7 @@ Os números abaixo são uma **estimativa** para quem monta um servidor de ASA pe
 - **Atalho na área de trabalho:** na primeira vez que abre, o painel cria `Ark Ascended SM` na área de trabalho, apontando para o exe. Ele faz isso uma vez só: se você apagar o atalho, ele não volta. Se mover o exe depois, crie o atalho de novo à mão.
 - **Interface numa janela própria**, sem navegador, sem servidor web e sem nenhuma porta aberta no PC.
 - **Dados do painel num SQLite local.** As configurações do jogo continuam nos INIs do próprio servidor, que são a fonte da verdade, então o servidor continua funcionando igual sem o painel.
-- **Visual claro e minimalista** (superfícies brancas, bordas finas, um único azul de destaque), em **português (Brasil)** e **inglês**.
+- **Visual minimalista com linhas pretas**, em **modo claro, escuro ou igual ao Windows** (Configurações do painel), em **português (Brasil)** e **inglês**.
 
 ---
 

@@ -414,7 +414,8 @@ func (s *Store) Config() PanelConfig {
 	if lang != "en" {
 		lang = "pt-BR"
 	}
-	return PanelConfig{SteamCMDPath: s.getConfig("steamcmdPath"), Language: lang, CurseForgeKey: s.getConfig("curseforgeKey")}
+	return PanelConfig{SteamCMDPath: s.getConfig("steamcmdPath"), Language: lang, CurseForgeKey: s.getConfig("curseforgeKey"),
+		Theme: normTheme(s.getConfig("theme"))}
 }
 
 func (s *Store) SetConfig(c PanelConfig) error {
@@ -423,6 +424,11 @@ func (s *Store) SetConfig(c PanelConfig) error {
 	}
 	if err := s.setConfig("curseforgeKey", strings.TrimSpace(c.CurseForgeKey)); err != nil {
 		return err
+	}
+	if c.Theme != "" {
+		if err := s.setConfig("theme", normTheme(c.Theme)); err != nil {
+			return err
+		}
 	}
 	if c.Language != "" {
 		lang := c.Language
@@ -478,4 +484,13 @@ func (s *Store) importLegacyJSON(dir string) error {
 	}
 	log.Printf("Importados %d servidor(es) de %s para o banco SQLite.", len(legacy.Servers), path)
 	return os.Rename(path, path+".importado")
+}
+
+// normTheme aceita só os temas conhecidos; qualquer outro valor vira o claro.
+func normTheme(t string) string {
+	switch t {
+	case "dark", "system":
+		return t
+	}
+	return "light"
 }

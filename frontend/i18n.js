@@ -99,6 +99,12 @@ const EN = {
   'Argumentos extras': 'Extra arguments',
   'ex: -ForceAllowCaveFlyers -servergamelog': 'e.g. -ForceAllowCaveFlyers -servergamelog',
   'Usar BattlEye': 'Use BattlEye',
+  'Tema': 'Theme',
+  'Claro': 'Light',
+  'Escuro': 'Dark',
+  'Igual ao Windows': 'Same as Windows',
+  'Crossplay (Xbox e PlayStation)': 'Crossplay (Xbox and PlayStation)',
+  'Inicia com -ServerPlatform=ALL: jogadores de Xbox e PlayStation também podem entrar. Eles só conseguem usar mods do CurseForge que suportam console.': 'Starts with -ServerPlatform=ALL: Xbox and PlayStation players can join too. They can only use CurseForge mods that support consoles.',
   'Reiniciar automaticamente se cair': 'Restart automatically if it crashes',
   'Sem a janela, o servidor não pode ser fechado sem querer pelo X (o que derruba sem salvar). Use Parar no painel.':
     "Without the window, the server can't be closed by accident with the X (which kills it without saving). Use Stop in the panel.",

@@ -69,7 +69,7 @@ Não há framework de frontend, bundler nem `npm`.
 ## Modelo de dados
 
 **Banco** (`%APPDATA%\ArkAscendedSM\panel.db`):
-- **`servers`:** uma linha por servidor. Guarda id, nome, pasta, mapa, sessão, portas, senhas, `mods` (IDs separados por vírgula, na ordem de carregamento), cluster, args extras, BattlEye, reinício automático e `hide_console`.
+- **`servers`:** uma linha por servidor. Guarda id, nome, pasta, mapa, sessão, portas, senhas, `mods` (IDs separados por vírgula, na ordem de carregamento), cluster, args extras, BattlEye, reinício automático, `hide_console` e `crossplay` (liga `-ServerPlatform=ALL`; ao criar a coluna, a migração move um `-ServerPlatform`/`-crossplay` que estivesse nos args extras para ela). A tabela `config` guarda também o `theme` (`light`, `dark` ou `system`).
 - **`clusters`:** id, nome, `cluster_key` (o valor do `-clusterid`, único e fixo depois de criado) e `dir` (pasta do `-ClusterDirOverride`; vazio = sem pasta compartilhada).
   - O servidor aponta para o cluster pela coluna `servers.cluster_id`, que guarda a **chave**, não o id. Assim, bancos antigos com o Cluster ID digitado à mão continuam valendo.
   - Ao abrir o banco, `adoptLegacyClusters` cria um cluster (sem pasta) para cada `cluster_id` que ainda não tem um.

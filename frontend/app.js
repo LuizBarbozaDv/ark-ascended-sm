@@ -71,6 +71,19 @@ function setLanguage(lang) {
   });
 }
 
+// Tema: "light", "dark" ou "system" (segue o modo do Windows e acompanha a troca ao vivo).
+let THEME = localStorage.getItem('theme') || 'light';
+const darkQuery = matchMedia('(prefers-color-scheme: dark)');
+
+function applyTheme(theme) {
+  THEME = theme === 'dark' || theme === 'system' ? theme : 'light';
+  localStorage.setItem('theme', THEME);
+  const dark = THEME === 'dark' || (THEME === 'system' && darkQuery.matches);
+  if (dark) document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+}
+darkQuery.addEventListener('change', () => { if (THEME === 'system') applyTheme('system'); });
+
 // Troca o idioma com o painel aberto, preservando o que estava sendo editado no Config Editor.
 async function applyLanguage(lang) {
   setLanguage(lang);
@@ -1631,6 +1644,7 @@ async function openPanelConfig() {
   const f = $('#cfg-form');
   f.steamcmdPath.value = cfg.steamcmdPath || '';
   f.language.value = cfg.language || 'pt-BR';
+  f.theme.value = cfg.theme || 'light';
   f.curseforgeKey.value = cfg.curseforgeKey || '';
   $('#cfg-dialog').showModal();
 }
@@ -1639,7 +1653,8 @@ $('#cfg-form').addEventListener('submit', (e) => {
   if (e.submitter?.value !== 'save') return;
   const f = e.target;
   run(async () => {
-    const cfg = await call('SetConfig', { steamcmdPath: f.steamcmdPath.value, language: f.language.value, curseforgeKey: f.curseforgeKey.value });
+    const cfg = await call('SetConfig', { steamcmdPath: f.steamcmdPath.value, language: f.language.value, curseforgeKey: f.curseforgeKey.value, theme: f.theme.value });
+    applyTheme(cfg.theme);
     if (cfg.language !== LANG) await applyLanguage(cfg.language);
     else if (st.view === 'mod-manager') render(); // a chave do CurseForge pode ter mudado
     toast(tr('Configurações do painel salvas.'));
@@ -1650,7 +1665,9 @@ $('#cfg-form').addEventListener('submit', (e) => {
 
 async function init() {
   for (let i = 0; !window.go?.main?.App && i < 100; i++) await new Promise((r) => setTimeout(r, 50));
-  setLanguage((await call('GetConfig')).language);
+  const cfg = await call('GetConfig');
+  setLanguage(cfg.language);
+  applyTheme(cfg.theme);
   st.packaged = await call('Packaged').catch(() => false);
   st.installRoot = await call('InstallRoot');
   st.clusters = (await call('ListClusters')) || [];
