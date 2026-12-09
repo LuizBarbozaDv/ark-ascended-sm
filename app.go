@@ -17,9 +17,10 @@ import (
 // App expõe para a interface (frontend/app.js) os métodos chamados via
 // window.go.main.App.<Metodo>(). Um erro retornado vira uma Promise rejeitada.
 type App struct {
-	ctx   context.Context
-	store *Store
-	mgr   *Manager
+	ctx      context.Context
+	store    *Store
+	mgr      *Manager
+	quitting bool // fechando para abrir a versão nova: não pergunta nada
 }
 
 func NewApp(store *Store) *App {
@@ -67,6 +68,9 @@ func (a *App) focus() {
 
 // beforeClose avisa se ainda há servidores rodando ao fechar a janela.
 func (a *App) beforeClose(ctx context.Context) bool {
+	if a.quitting {
+		return false
+	}
 	running := 0
 	for _, sv := range a.store.List() {
 		if a.mgr.Status(sv.ID).State != "stopped" {

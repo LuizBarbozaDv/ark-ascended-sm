@@ -117,6 +117,12 @@ Os números abaixo são uma **estimativa** para quem monta um servidor de ASA pe
 ### Configurações do painel
 - Idioma (pt-BR ou English).
 - Tema (claro, escuro ou igual ao Windows).
+- Versão do painel, com o botão **Procurar atualização**.
+
+### Atualização do próprio painel
+- Ao abrir, o painel consulta a última Release no GitHub. Se houver versão nova, aparece **Atualizar o painel para a X** no topo.
+- Ao confirmar, ele baixa o `ark-ascended-sm.exe` da Release, troca o exe atual (o antigo fica como `.old` até a próxima abertura), abre a versão nova e fecha. Servidores rodando continuam e são adotados pelo painel novo.
+- Não atualiza enquanto algum servidor estiver instalando ou parando. Um build local (`wails build` sem versão) mostra a versão do GitHub, mas não se troca sozinho.
 - Chave da API do CurseForge, com botão **Testar**.
 
 ---
@@ -235,7 +241,7 @@ wails build        # gera build\bin\ark-ascended-sm.exe
 ```
 
 ### Publicar uma versão
-O workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) roda quando uma tag `vX.Y.Z` chega ao GitHub. Ele confere `gofmt`, `go vet` e os testes, compila o exe numa máquina Windows com a versão da tag e publica a Release com o `ark-ascended-sm.exe` anexado:
+O workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) roda quando uma tag `vX.Y.Z` chega ao GitHub. Ele confere `gofmt`, `go vet` e os testes, compila o exe numa máquina Windows com a versão da tag (no `wails.json` e em `main.appVersion`, que o painel usa para saber se há versão nova) e publica a Release com o `ark-ascended-sm.exe` anexado:
 
 ```powershell
 git tag v0.3.0

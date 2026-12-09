@@ -49,6 +49,14 @@
         </div>
         <small data-i18n>Usada pelo Mod Manager para procurar mods. É gratuita: peça a sua ao CurseForge. Fica salva só neste PC.</small>
       </label>
+      <div class="field">
+        <span data-i18n>Versão do painel</span>
+        <div class="with-btn">
+          <input id="cfg-version" readonly tabindex="-1">
+          <button type="button" class="btn" data-action="check-app-update" data-i18n>Procurar atualização</button>
+        </div>
+        <small id="cfg-update-msg"></small>
+      </div>
       <div class="actions">
         <button class="btn" value="cancel" formnovalidate data-i18n>Cancelar</button>
         <button class="btn primary" value="save" data-i18n>Salvar</button>

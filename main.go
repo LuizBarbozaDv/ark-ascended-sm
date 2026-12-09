@@ -19,6 +19,7 @@ var assets embed.FS
 var instanceID = "ark-ascended-sm-6c1f0e2a"
 
 func main() {
+	afterSelfUpdate()
 	// Pasta de dados: %APPDATA%\ArkAscendedSM, ou a da variável ARKSM_DATA.
 	// (Variável de ambiente em vez de flag: o modo dev do Wails usa os argumentos.)
 	dataDir := os.Getenv("ARKSM_DATA")

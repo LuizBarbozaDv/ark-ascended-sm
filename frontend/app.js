@@ -111,6 +111,7 @@ const st = {
   selected: null, // id do servidor aberto em "server"
   tab: 'geral', // aba do detalhe: geral | console
   form: null, // { mode: 'new'|'import'|'duplicate', draft, copyFrom }
+  appUpdate: null, // resultado de CheckAppUpdate (versão nova no GitHub)
   navOpen: JSON.parse(localStorage.getItem('navOpen') || '{"servermgr":true}'),
   logSeq: 0,
   logTimer: null,
@@ -229,6 +230,7 @@ function renderSidebar() {
     ${st.packaged ? `<div class="tb-warn" title="${tr('O Windows isola os dados de programas abertos de dentro de outro app (como o Claude): servidores cadastrados agora não aparecem quando o painel é aberto normalmente.')}">${icon('alert')}${tr('Aberto de dentro de outro app: feche e abra o painel pelo Explorer ou por um atalho.')}</div>` : ''}
     <div class="tb-pill">${icon('server')}<span><b class="ok">${running}</b> ${tr('ativos')}</span><span class="sep"></span><span><b>${total}</b> ${tr('servidores')}</span></div>
     <span class="spacer"></span>
+    ${st.appUpdate?.available ? `<button class="btn primary tb-update" data-action="app-update">${icon('download')}${tr('Atualizar o painel para a {v}', { v: st.appUpdate.latest })}</button>` : ''}
     <span class="tag">ARK: SURVIVAL ASCENDED</span>`;
 }
 
@@ -243,6 +245,36 @@ function stopLogPoll() {
 function stateBadge(id, state, extra = '') {
   if (state === 'stopped') return `<span class="badge ${state}">${tr(STATE[state])}${extra}</span>`;
   return `<button type="button" class="badge ${state} badge-link" data-console="${id}" title="${tr('Abrir o Console')}">${tr(STATE[state])}${extra}${icon('terminal')}</button>`;
+}
+
+// ---------- atualização do próprio painel (Releases do GitHub) ----------
+
+async function checkAppUpdate(manual) {
+  const msg = $('#cfg-update-msg');
+  try {
+    st.appUpdate = await call('CheckAppUpdate');
+  } catch (e) {
+    if (manual) msg.textContent = e.message;
+    return;
+  }
+  renderSidebar();
+  if (!manual) return;
+  const u = st.appUpdate;
+  msg.textContent = u.available
+    ? tr('Versão {v} disponível. Use o botão Atualizar no topo.', { v: u.latest })
+    : u.dev
+      ? tr('Este é um build local. A versão mais recente no GitHub é a {v}.', { v: u.latest })
+      : tr('Você já está na versão mais recente.');
+}
+
+async function installAppUpdate() {
+  const u = st.appUpdate;
+  if (!u?.available) return;
+  const ok = await ask({ title: tr('Atualizar o painel para a {v}?', { v: u.latest }), ok: tr('Atualizar'),
+    message: tr('O painel baixa a versão nova do GitHub, fecha e abre de novo sozinho. Servidores rodando continuam rodando e voltam a ser controlados pelo painel novo.') });
+  if (!ok) return;
+  toast(tr('Baixando a versão {v}…', { v: u.latest }));
+  await call('InstallAppUpdate');
 }
 
 function navigate(view, extra = {}) {
@@ -1581,6 +1613,10 @@ async function action(name, el) {
     }
     case 'panel-config':
       return openPanelConfig();
+    case 'check-app-update':
+      return checkAppUpdate(true);
+    case 'app-update':
+      return installAppUpdate();
     case 'test-cf-key': {
       const key = $('#cfg-form').curseforgeKey.value;
       const game = await call('CFTestKey', key);
@@ -1654,6 +1690,8 @@ async function openPanelConfig() {
   const f = $('#cfg-form');
   f.language.value = cfg.language || 'pt-BR';
   f.theme.value = cfg.theme || 'light';
+  $('#cfg-version').value = await call('AppVersion');
+  $('#cfg-update-msg').textContent = '';
   f.curseforgeKey.value = cfg.curseforgeKey || '';
   $('#cfg-dialog').showModal();
 }
@@ -1683,6 +1721,7 @@ async function init() {
   await refresh();
   navigate('servers');
   setInterval(() => refresh().catch(() => {}), 3000);
+  checkAppUpdate(false); // em segundo plano; sem internet, só não mostra o aviso
 }
 
 init().catch((e) => toast(e.message, 'err'));

@@ -46,7 +46,9 @@ jobs:
 
       - name: Compilar
         shell: pwsh
-        run: wails build -clean -trimpath
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          wails build -clean -trimpath -ldflags "-X main.appVersion=$version"
 
       - name: Publicar a Release
         uses: softprops/action-gh-release@v2
