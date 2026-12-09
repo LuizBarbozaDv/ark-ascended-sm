@@ -19,8 +19,9 @@ import (
 )
 
 type Store struct {
-	db *sql.DB
-	mu sync.Mutex // serializa validação de conflito + escrita
+	db  *sql.DB
+	dir string     // pasta de dados do painel (banco, SteamCMD baixado)
+	mu  sync.Mutex // serializa validação de conflito + escrita
 }
 
 const schemaSQL = `
@@ -80,7 +81,7 @@ func OpenStore(dir string) (*Store, error) {
 		db.Close()
 		return nil, fmt.Errorf(L("atualizando o banco: %w", "updating the database: %w"), err)
 	}
-	s := &Store{db: db}
+	s := &Store{db: db, dir: dir}
 	if err := s.importLegacyJSON(dir); err != nil {
 		db.Close()
 		return nil, err
@@ -419,8 +420,12 @@ func (s *Store) Config() PanelConfig {
 }
 
 func (s *Store) SetConfig(c PanelConfig) error {
-	if err := s.setConfig("steamcmdPath", strings.Trim(strings.TrimSpace(c.SteamCMDPath), `"`)); err != nil {
-		return err
+	// O SteamCMD agora é baixado pelo painel; só grava o caminho quando alguém o informa
+	// (instalações antigas continuam usando o que já tinham).
+	if p := strings.Trim(strings.TrimSpace(c.SteamCMDPath), `"`); p != "" {
+		if err := s.setConfig("steamcmdPath", p); err != nil {
+			return err
+		}
 	}
 	if err := s.setConfig("curseforgeKey", strings.TrimSpace(c.CurseForgeKey)); err != nil {
 		return err

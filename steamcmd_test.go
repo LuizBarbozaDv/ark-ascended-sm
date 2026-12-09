@@ -1,0 +1,77 @@
+package main
+
+import (
+	"archive/zip"
+	"bytes"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func zipWith(t *testing.T, name, body string) []byte {
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	w, err := zw.Create(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.Write([]byte(body))
+	zw.Close()
+	return buf.Bytes()
+}
+
+func TestDownloadSteamCMD(t *testing.T) {
+	good := zipWith(t, "steamcmd.exe", "MZ-fake")
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/ok.zip":
+			w.Write(good)
+		case "/empty.zip":
+			w.Write(zipWith(t, "leia-me.txt", "x"))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer srv.Close()
+
+	dest := filepath.Join(t.TempDir(), "steamcmd", "steamcmd.exe")
+	if err := downloadSteamCMD(srv.URL+"/ok.zip", dest); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(dest); string(b) != "MZ-fake" {
+		t.Fatalf("conteúdo extraído = %q", b)
+	}
+	if err := downloadSteamCMD(srv.URL+"/empty.zip", dest+"2"); err == nil {
+		t.Fatal("zip sem steamcmd.exe deveria falhar")
+	}
+	if err := downloadSteamCMD(srv.URL+"/nada", dest+"3"); err == nil {
+		t.Fatal("404 deveria falhar")
+	}
+}
+
+func TestSteamCMDPrefersConfigured(t *testing.T) {
+	dir := t.TempDir()
+	st, err := OpenStore(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	a := &App{store: st}
+	custom := filepath.Join(dir, "meu", "steamcmd.exe")
+	os.MkdirAll(filepath.Dir(custom), 0o755)
+	os.WriteFile(custom, []byte("x"), 0o644)
+	st.SetConfig(PanelConfig{SteamCMDPath: custom})
+	if p, err := a.steamCMD(func(string, ...any) {}); err != nil || p != custom {
+		t.Fatalf("steamCMD = %q, %v", p, err)
+	}
+	// caminho configurado que não existe mais: usa o já baixado na pasta de dados (sem rede)
+	os.Remove(custom)
+	managed := managedSteamCMD(dir)
+	os.MkdirAll(filepath.Dir(managed), 0o755)
+	os.WriteFile(managed, []byte("x"), 0o644)
+	if p, err := a.steamCMD(func(string, ...any) {}); err != nil || p != managed {
+		t.Fatalf("steamCMD = %q, %v", p, err)
+	}
+}

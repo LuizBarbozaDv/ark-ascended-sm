@@ -3,7 +3,6 @@ package main
 import (
 	"bufio"
 	"bytes"
-	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -242,14 +241,10 @@ func (m *Manager) Restart(id string) error {
 	return nil
 }
 
-// Update instala ou atualiza os arquivos do servidor pelo SteamCMD.
-func (m *Manager) Update(sv Server, steamcmd string) error {
-	if steamcmd == "" {
-		return errors.New(L("configure o caminho do steamcmd.exe nas configurações do painel", "set the steamcmd.exe path in the panel settings"))
-	}
-	if _, err := os.Stat(steamcmd); err != nil {
-		return fmt.Errorf(L("steamcmd não encontrado em %s", "steamcmd not found at %s"), steamcmd)
-	}
+// Update instala ou atualiza os arquivos do servidor pelo SteamCMD. O steamcmd.exe vem de
+// resolve, que pode baixá-lo na primeira vez; por isso tudo roda em segundo plano e o
+// andamento (e os erros) aparece no Console do servidor.
+func (m *Manager) Update(sv Server, resolve func(logf func(string, ...any)) (string, error)) error {
 	if err := os.MkdirAll(sv.InstallDir, 0o755); err != nil {
 		return err
 	}
@@ -259,24 +254,36 @@ func (m *Manager) Update(sv Server, steamcmd string) error {
 		m.mu.Unlock()
 		return fmt.Errorf(L("o servidor está %s", "the server is %s"), stateName(in.state))
 	}
-	cmd := exec.Command(steamcmd, "+force_install_dir", sv.InstallDir, "+login", "anonymous",
-		"+app_update", sv.SteamAppID(), "validate", "+quit")
-	cmd.Dir = filepath.Dir(steamcmd)
-	out, err := cmd.StdoutPipe()
-	if err != nil {
-		m.mu.Unlock()
-		return err
-	}
-	cmd.Stderr = cmd.Stdout
-	if err := cmd.Start(); err != nil {
-		m.mu.Unlock()
-		return fmt.Errorf(L("falha ao executar o steamcmd: %w", "failed to run steamcmd: %w"), err)
-	}
 	in.state = "updating"
 	m.mu.Unlock()
+	fail := func(format string, args ...any) {
+		in.log.Add(format, args...)
+		m.mu.Lock()
+		in.state = "stopped"
+		m.mu.Unlock()
+	}
 
-	in.log.Add(L("SteamCMD: instalando/atualizando app %s em %s", "SteamCMD: installing/updating app %s in %s"), sv.SteamAppID(), sv.InstallDir)
 	go func() {
+		steamcmd, err := resolve(in.log.Add)
+		if err != nil {
+			fail(L("⚠ Não foi possível preparar o SteamCMD: %v", "⚠ Could not set up SteamCMD: %v"), err)
+			return
+		}
+		cmd := exec.Command(steamcmd, "+force_install_dir", sv.InstallDir, "+login", "anonymous",
+			"+app_update", sv.SteamAppID(), "validate", "+quit")
+		cmd.Dir = filepath.Dir(steamcmd)
+		hideWindow(cmd)
+		out, err := cmd.StdoutPipe()
+		if err != nil {
+			fail("⚠ %v", err)
+			return
+		}
+		cmd.Stderr = cmd.Stdout
+		if err := cmd.Start(); err != nil {
+			fail(L("⚠ Falha ao executar o steamcmd: %v", "⚠ Failed to run steamcmd: %v"), err)
+			return
+		}
+		in.log.Add(L("SteamCMD: instalando/atualizando app %s em %s", "SteamCMD: installing/updating app %s in %s"), sv.SteamAppID(), sv.InstallDir)
 		sc := bufio.NewScanner(out)
 		sc.Buffer(make([]byte, 64*1024), 1024*1024)
 		sc.Split(splitLines)
@@ -285,7 +292,7 @@ func (m *Manager) Update(sv Server, steamcmd string) error {
 				in.log.Add("%s", t)
 			}
 		}
-		err := cmd.Wait()
+		err = cmd.Wait()
 		m.mu.Lock()
 		in.state = "stopped"
 		m.mu.Unlock()

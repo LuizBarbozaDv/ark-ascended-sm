@@ -404,7 +404,7 @@ function formPageHTML() {
   const { mode } = st.form;
   const title = tr({ new: 'Novo servidor', import: 'Importar servidor existente', duplicate: 'Duplicar servidor' }[mode]);
   const banner = tr({
-    new: 'Depois de criar, use <b>Instalar</b> no card do servidor para baixar os arquivos pelo SteamCMD.',
+    new: 'Ao criar, o painel já baixa os arquivos do servidor (cerca de 12 GB). Acompanhe o progresso no Console.',
     import: 'Lemos o GameUserSettings.ini dessa instalação para preencher os campos. Os INIs e o save continuam onde estão; confira e salve.',
     duplicate: 'As configurações (Game.ini e GameUserSettings.ini) serão copiadas do servidor de origem. Os arquivos do jogo precisam ser instalados na nova pasta.',
   }[mode]);
@@ -505,6 +505,8 @@ function bindForm() {
         toast(tr(st.form.mode === 'import' ? 'Servidor importado.' : 'Servidor criado.'));
         if (res.warning) toast(res.warning, 'warn');
         st.form = null;
+        // servidor novo (ou duplicado numa pasta vazia): já começa a baixar os arquivos
+        if (!res.installed) return startInstall(res.id);
         await refresh();
         navigate('servers');
       } else {
@@ -516,6 +518,14 @@ function bindForm() {
       }
     });
   });
+}
+
+// Instala ou atualiza pelo SteamCMD (o painel baixa o SteamCMD na primeira vez) e abre o Console.
+async function startInstall(id) {
+  await call('Update', id);
+  toast(tr('Instalação iniciada. Acompanhe no Console.'));
+  await refresh();
+  return navigate('server', { selected: id, tab: 'console' });
 }
 
 function nextPorts() {
@@ -1541,17 +1551,8 @@ async function action(name, el) {
       await call({ start: 'Start', stop: 'Stop', restart: 'Restart' }[name], id);
       toast(tr({ start: 'Iniciando servidor…', stop: 'Parando servidor (salvando o mundo)…', restart: 'Reiniciando servidor…' }[name]));
       return refresh();
-    case 'update': {
-      const cfg = await call('GetConfig');
-      if (!cfg.steamcmdPath) {
-        toast(tr('Configure primeiro o caminho do steamcmd.exe.'), 'warn');
-        return openPanelConfig();
-      }
-      await call('Update', id);
-      toast(tr('SteamCMD iniciado. Acompanhe no Console.'));
-      await refresh();
-      return navigate('server', { selected: id, tab: 'console' });
-    }
+    case 'update':
+      return startInstall(id);
     case 'delete': {
       const yes = await ask({ title: tr('Excluir "{name}"?', { name: s.name }), danger: true, ok: tr('Excluir'),
         message: tr('O servidor sai do painel. Os arquivos em {dir} NÃO são apagados.', { dir: s.installDir }) });
@@ -1570,12 +1571,6 @@ async function action(name, el) {
         form.installDir.value = dir;
         form.dispatchEvent(new Event('dir-picked'));
       }
-      return;
-    }
-    case 'pick-steamcmd': {
-      const inp = $('#cfg-form').steamcmdPath;
-      const file = await call('PickFile', tr('Selecione o steamcmd.exe'), inp.value);
-      if (file) inp.value = file;
       return;
     }
     case 'panel-config':
@@ -1642,7 +1637,6 @@ document.addEventListener('click', (e) => {
 async function openPanelConfig() {
   const cfg = await call('GetConfig');
   const f = $('#cfg-form');
-  f.steamcmdPath.value = cfg.steamcmdPath || '';
   f.language.value = cfg.language || 'pt-BR';
   f.theme.value = cfg.theme || 'light';
   f.curseforgeKey.value = cfg.curseforgeKey || '';
@@ -1653,7 +1647,7 @@ $('#cfg-form').addEventListener('submit', (e) => {
   if (e.submitter?.value !== 'save') return;
   const f = e.target;
   run(async () => {
-    const cfg = await call('SetConfig', { steamcmdPath: f.steamcmdPath.value, language: f.language.value, curseforgeKey: f.curseforgeKey.value, theme: f.theme.value });
+    const cfg = await call('SetConfig', { language: f.language.value, curseforgeKey: f.curseforgeKey.value, theme: f.theme.value });
     applyTheme(cfg.theme);
     if (cfg.language !== LANG) await applyLanguage(cfg.language);
     else if (st.view === 'mod-manager') render(); // a chave do CurseForge pode ter mudado

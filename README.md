@@ -34,7 +34,7 @@ O **Ark Ascended SM** junta tudo isso num só programa:
 
 | Antes (manual) | Com o painel |
 |---|---|
-| Comandos do SteamCMD decorados | Botão **Atualizar**, com o progresso no console do painel |
+| Comandos do SteamCMD decorados | O painel baixa o SteamCMD sozinho e instala o servidor ao criar; depois, botão **Atualizar**, com o progresso no console |
 | `.bat` com a linha de comando montada à mão | **Formulário** (mapa, portas, senhas, jogadores, BattlEye, crossplay, cluster) que gera e valida a linha de comando |
 | Procurar chaves em dois INIs | **Config Editor** com cerca de 80 opções em abas, slider, valor padrão e **taxa rápida** (2x, 3x, 5x, 10x num clique) |
 | Alteração perdida porque o servidor estava ligado | Alterações feitas com o servidor ligado ficam **pendentes** e são gravadas sozinhas quando ele para |
@@ -116,7 +116,7 @@ Os números abaixo são uma **estimativa** para quem monta um servidor de ASA pe
 
 ### Configurações do painel
 - Idioma (pt-BR ou English).
-- Caminho do `steamcmd.exe`.
+- Tema (claro, escuro ou igual ao Windows).
 - Chave da API do CurseForge, com botão **Testar**.
 
 ---
@@ -139,7 +139,8 @@ steamcmd.exe +force_install_dir <pasta do servidor> +login anonymous +app_update
 - A saída do SteamCMD é lida linha a linha e vai para o console do servidor no painel.
 - O SteamCMD usa `\r` para a barra de progresso, por isso existe o `splitLines`.
 - Enquanto atualiza, o servidor fica no estado `updating` e não pode ser iniciado.
-- O painel não distribui o SteamCMD: o usuário baixa no site da Valve e indica o caminho nas configurações do painel.
+- O usuário não precisa instalar o SteamCMD. Na primeira instalação, o painel baixa o zip oficial da Valve (`https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip`, menos de 1 MB) e extrai o `steamcmd.exe` em `%APPDATA%\ArkAscendedSM\steamcmd` ([steamcmd.go](steamcmd.go)). Na primeira execução o SteamCMD se atualiza sozinho.
+- Bancos de versões antigas que tinham o caminho do `steamcmd.exe` configurado continuam usando esse caminho enquanto o arquivo existir.
 
 ### Rede do servidor do jogo
 O executável é `ShooterGame\Binaries\Win64\ArkAscendedServer.exe`. A linha de comando é montada em `Server.LaunchArgs` e fica assim:
@@ -205,6 +206,7 @@ O painel grava a lista de IDs (`servers.mods`, por exemplo `928708,929420`) e pa
 | Banco do painel (servidores, clusters, config, alterações pendentes) | `%APPDATA%\ArkAscendedSM\panel.db` (ou a pasta da variável `ARKSM_DATA`) |
 | Configurações do jogo (fonte da verdade) | `<servidor>\ShooterGame\Saved\Config\WindowsServer\GameUserSettings.ini` e `Game.ini` |
 | Backups de INI | `.bak` ao lado de cada INI |
+| SteamCMD baixado pelo painel | `%APPDATA%\ArkAscendedSM\steamcmd\steamcmd.exe` |
 | Pasta compartilhada de cada cluster (uploads de personagens, dinos e itens) | `C:\ARKServers\clusters\<id>` (ou a pasta escolhida na aba Cluster) |
 
 > Se o painel for aberto de dentro de um app empacotado (MSIX), o Windows redireciona o `%APPDATA%` para uma pasta privada desse app. Na próxima vez que o painel abrir normalmente, ele importa sozinho os dados dessa pasta ([virtualized.go](virtualized.go)).
@@ -214,9 +216,9 @@ O painel grava a lista de IDs (`servers.mods`, por exemplo `928708,929420`) e pa
 ## Uso
 
 1. Baixe o `ark-ascended-sm.exe` da [última versão](https://github.com/LuizBarbozaDv/ark-ascended-sm/releases/latest) e abra. Não precisa instalar: na primeira abertura o painel cria o atalho na área de trabalho. Como o exe não é assinado, o SmartScreen pode avisar; clique em **Mais informações → Executar assim mesmo**.
-2. Em **⚙ Configurações do painel**, indique o `steamcmd.exe` e, se quiser, a chave do CurseForge.
-3. Em **Servers**, clique em **+ Novo servidor** (ou **Importar existente**), preencha e salve.
-4. Clique em **Atualizar** para baixar os arquivos e depois em **Iniciar**.
+2. Em **Servers**, clique em **+ Novo servidor** (ou **Importar existente**), preencha e salve. Um servidor novo começa a ser instalado na hora (cerca de 12 GB); acompanhe no Console.
+3. Quando terminar, clique em **Iniciar**.
+4. Para o Mod Manager, cole a chave da API do CurseForge em **⚙ Configurações do painel**.
 
 ## Desenvolvimento
 

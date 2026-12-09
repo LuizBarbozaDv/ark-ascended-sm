@@ -99,6 +99,8 @@ const EN = {
   'Argumentos extras': 'Extra arguments',
   'ex: -ForceAllowCaveFlyers -servergamelog': 'e.g. -ForceAllowCaveFlyers -servergamelog',
   'Usar BattlEye': 'Use BattlEye',
+  'Instalação iniciada. Acompanhe no Console.': 'Installation started. Follow it in the Console.',
+  'Ao criar, o painel já baixa os arquivos do servidor (cerca de 12 GB). Acompanhe o progresso no Console.': 'After creating, the panel downloads the server files right away (about 12 GB). Follow the progress in the Console.',
   'Tema': 'Theme',
   'Claro': 'Light',
   'Escuro': 'Dark',

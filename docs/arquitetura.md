@@ -58,6 +58,7 @@ Não há framework de frontend, bundler nem `npm`.
 | `cluster.go` | Clusters: tipos, geração do `-clusterid`, validação da pasta e os bindings da aba Cluster (inclusive `ScanServerFolder`). |
 | `import_detect.go` | Na importação, lê mapa, portas, mods e cluster do script de início (`.bat`/`.cmd`) ou, sem ele, do save mais recente. |
 | `shortcut.go` | Na primeira abertura, cria o atalho da área de trabalho via PowerShell (`WScript.Shell`) e marca `desktopShortcut` na tabela `config`. Não roda no exe de dev, no autoteste nem com `ARKSM_DATA`. |
+| `steamcmd.go` | Acha o `steamcmd.exe` (o caminho configurado em bancos antigos ou o da pasta de dados) e, se faltar, baixa o zip oficial da Valve e extrai. `Manager.Update` chama isso em segundo plano e mostra o andamento no Console. |
 | `pending.go` | Alterações do Config Editor guardadas enquanto o servidor roda. |
 | `clamp.go` | `ClampItemStats` e os `ItemStatClamps` oficiais. |
 | `rcon.go` | Cliente Source RCON mínimo. |
@@ -75,7 +76,7 @@ Não há framework de frontend, bundler nem `npm`.
   - Ao abrir o banco, `adoptLegacyClusters` cria um cluster (sem pasta) para cada `cluster_id` que ainda não tem um.
   - `Server.ClusterDir` é preenchido pelo `Store` a partir dessa tabela e não é gravado em `servers`.
 - **`config`:** pares chave e valor.
-  - Chaves usadas: `steamcmdPath`, `language`, `curseforgeKey` e `dbid` (identifica o banco).
+  - Chaves usadas: `language`, `theme`, `curseforgeKey`, `desktopShortcut`, `dbid` (identifica o banco) e `steamcmdPath` (só de bancos antigos; a interface não mostra mais).
   - `pending:<serverID>` guarda um JSON `{settingID: valor}` com as alterações pendentes.
 
 **INIs:**

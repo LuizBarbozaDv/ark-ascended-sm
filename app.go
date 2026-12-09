@@ -305,7 +305,7 @@ func (a *App) Update(id string) error {
 	if err != nil {
 		return err
 	}
-	return a.mgr.Update(sv, a.store.Config().SteamCMDPath)
+	return a.mgr.Update(sv, a.steamCMD)
 }
 
 // --- configurações (formulário) ---
