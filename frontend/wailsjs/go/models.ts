@@ -1,5 +1,27 @@
 export namespace main {
 	
+	export class AppUpdate {
+	    current: string;
+	    latest: string;
+	    available: boolean;
+	    dev: boolean;
+	    pageUrl: string;
+	    notes: string;
+	
+	    static createFrom(source: any = {}) {
+	        return new AppUpdate(source);
+	    }
+	
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.current = source["current"];
+	        this.latest = source["latest"];
+	        this.available = source["available"];
+	        this.dev = source["dev"];
+	        this.pageUrl = source["pageUrl"];
+	        this.notes = source["notes"];
+	    }
+	}
 	export class CFClass {
 	    id: number;
 	    name: string;
