@@ -35,7 +35,7 @@ O **Ark Ascended SM** junta tudo isso num só programa:
 | Antes (manual) | Com o painel |
 |---|---|
 | Comandos do SteamCMD decorados | Botão **Atualizar**, com o progresso no console do painel |
-| `.bat` com a linha de comando montada à mão | **Formulário** (mapa, portas, senhas, jogadores, BattlEye, cluster) que gera e valida a linha de comando |
+| `.bat` com a linha de comando montada à mão | **Formulário** (mapa, portas, senhas, jogadores, BattlEye, crossplay, cluster) que gera e valida a linha de comando |
 | Procurar chaves em dois INIs | **Config Editor** com cerca de 80 opções em abas, slider, valor padrão e **taxa rápida** (2x, 3x, 5x, 10x num clique) |
 | Alteração perdida porque o servidor estava ligado | Alterações feitas com o servidor ligado ficam **pendentes** e são gravadas sozinhas quando ele para |
 | Copiar IDs de mods do site | **Mod Manager** com busca no CurseForge, botão Adicionar e setas para mudar a ordem de carregamento |
@@ -146,7 +146,7 @@ O executável é `ShooterGame\Binaries\Win64\ArkAscendedServer.exe`. A linha de 
 
 ```text
 <Mapa>?listen?Port=<porta>?RCONEnabled=True?RCONPort=<rcon>[?ClampItemStats=True]
-  -WinLiveMaxPlayers=<n> [-mods=<ids>] [-NoBattlEye] [-clusterid=<id> [-ClusterDirOverride=<pasta>]] [-log] <args extras>
+  -WinLiveMaxPlayers=<n> [-mods=<ids>] [-NoBattlEye] [-ServerPlatform=ALL] [-clusterid=<id> [-ClusterDirOverride=<pasta>]] [-log] <args extras>
 ```
 
 - **Porta do jogo:** UDP. O ASA não usa porta de query separada; é o cliente Epic/Steam que lista o servidor.

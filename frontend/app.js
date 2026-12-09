@@ -428,6 +428,7 @@ function formHTML(v, mode) {
     ${field(tr('Argumentos extras'), inp('extraArgs', v.extraArgs, `placeholder="${tr('ex: -ForceAllowCaveFlyers -servergamelog')}"`), '', 'wide')}
     <div class="wide" style="display:flex;gap:24px;flex-wrap:wrap">
       <label class="check"><input type="checkbox" name="battlEye" ${v.battlEye ? 'checked' : ''}> ${tr('Usar BattlEye')}</label>
+      <label class="check" title="${tr('Inicia com -ServerPlatform=ALL: jogadores de Xbox e PlayStation também podem entrar. Eles só conseguem usar mods do CurseForge que suportam console.')}"><input type="checkbox" name="crossplay" ${v.crossplay ? 'checked' : ''}> ${tr('Crossplay (Xbox e PlayStation)')}</label>
       <label class="check"><input type="checkbox" name="autoRestart" ${v.autoRestart ? 'checked' : ''}> ${tr('Reiniciar automaticamente se cair')}</label>
       <label class="check" title="${tr('Sem a janela, o servidor não pode ser fechado sem querer pelo X (o que derruba sem salvar). Use Parar no painel.')}"><input type="checkbox" name="hideConsole" ${v.hideConsole ? 'checked' : ''}> ${tr('Ocultar a janela de console do servidor')}</label>
     </div>
@@ -483,6 +484,7 @@ function bindForm() {
     o.battlEye = form.battlEye.checked;
     o.autoRestart = form.autoRestart.checked;
     o.hideConsole = form.hideConsole.checked;
+    o.crossplay = form.crossplay.checked;
 
     run(async () => {
       if (st.view === 'form') {
@@ -1497,7 +1499,7 @@ async function action(name, el) {
   switch (name) {
     case 'new':
       return openForm('new', { name: '', sessionName: '', installDir: '', map: 'TheIsland_WP', maxPlayers: 70, serverPassword: '',
-        adminPassword: randomPw(), clusterId: '', mods: '', extraArgs: '', battlEye: false, autoRestart: true, hideConsole: true, ...nextPorts() });
+        adminPassword: randomPw(), clusterId: '', mods: '', extraArgs: '', battlEye: false, crossplay: false, autoRestart: true, hideConsole: true, ...nextPorts() });
     case 'import': {
       const dir = await call('PickFolder', tr('Selecione a pasta do servidor ASA (onde fica a pasta ShooterGame)'), st.installRoot);
       if (!dir) return;

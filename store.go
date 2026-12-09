@@ -43,7 +43,8 @@ CREATE TABLE IF NOT EXISTS servers (
 	battleye        INTEGER NOT NULL DEFAULT 0,
 	auto_restart    INTEGER NOT NULL DEFAULT 0,
 	created_at      TEXT NOT NULL,
-	hide_console    INTEGER NOT NULL DEFAULT 1
+	hide_console    INTEGER NOT NULL DEFAULT 1,
+	crossplay       INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS config (
 	key   TEXT PRIMARY KEY,
@@ -58,7 +59,7 @@ CREATE TABLE IF NOT EXISTS clusters (
 );`
 
 const serverCols = `id, name, game, install_dir, map, session_name, port, query_port, rcon_port,
-	max_players, server_password, admin_password, mods, cluster_id, extra_args, battleye, auto_restart, created_at, hide_console`
+	max_players, server_password, admin_password, mods, cluster_id, extra_args, battleye, auto_restart, created_at, hide_console, crossplay`
 
 func OpenStore(dir string) (*Store, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -97,13 +98,56 @@ func OpenStore(dir string) (*Store, error) {
 
 // migrate acrescenta colunas criadas depois da primeira versão do banco.
 func migrate(db *sql.DB) error {
-	var n int
-	if err := db.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('servers') WHERE name = 'hide_console'`).Scan(&n); err != nil {
+	if _, err := addColumn(db, "hide_console", "INTEGER NOT NULL DEFAULT 1"); err != nil {
 		return err
 	}
-	if n == 0 {
-		_, err := db.Exec(`ALTER TABLE servers ADD COLUMN hide_console INTEGER NOT NULL DEFAULT 1`)
+	added, err := addColumn(db, "crossplay", "INTEGER NOT NULL DEFAULT 0")
+	if err != nil || !added {
 		return err
+	}
+	return moveCrossplayArgs(db)
+}
+
+// addColumn cria a coluna em servers se ela ainda não existir e diz se criou.
+func addColumn(db *sql.DB, name, def string) (bool, error) {
+	var n int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM pragma_table_info('servers') WHERE name = ?`, name).Scan(&n); err != nil {
+		return false, err
+	}
+	if n > 0 {
+		return false, nil
+	}
+	_, err := db.Exec(`ALTER TABLE servers ADD COLUMN ` + name + ` ` + def)
+	return err == nil, err
+}
+
+// moveCrossplayArgs passa o -ServerPlatform (e o -crossplay) que estava nos argumentos
+// extras para a opção Crossplay, criada depois. Assim a caixa já aparece marcada.
+func moveCrossplayArgs(db *sql.DB) error {
+	rows, err := db.Query(`SELECT id, extra_args FROM servers`)
+	if err != nil {
+		return err
+	}
+	type fix struct {
+		id, extra string
+		on        bool
+	}
+	var fixes []fix
+	for rows.Next() {
+		var id, extra string
+		if err := rows.Scan(&id, &extra); err != nil {
+			rows.Close()
+			return err
+		}
+		if rest, on, found := splitCrossplayArgs(extra); found {
+			fixes = append(fixes, fix{id, rest, on})
+		}
+	}
+	rows.Close()
+	for _, f := range fixes {
+		if _, err := db.Exec(`UPDATE servers SET extra_args = ?, crossplay = ? WHERE id = ?`, f.extra, f.on, f.id); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -119,7 +163,7 @@ func scanServer(r scanner) (Server, error) {
 	var created string
 	err := r.Scan(&sv.ID, &sv.Name, &sv.Game, &sv.InstallDir, &sv.Map, &sv.SessionName, &sv.Port, &sv.QueryPort,
 		&sv.RCONPort, &sv.MaxPlayers, &sv.ServerPassword, &sv.AdminPassword, &sv.Mods, &sv.ClusterID,
-		&sv.ExtraArgs, &sv.BattlEye, &sv.AutoRestart, &created, &sv.HideConsole)
+		&sv.ExtraArgs, &sv.BattlEye, &sv.AutoRestart, &created, &sv.HideConsole, &sv.Crossplay)
 	if err != nil {
 		return sv, err
 	}
@@ -130,7 +174,7 @@ func scanServer(r scanner) (Server, error) {
 func serverArgs(sv Server) []any {
 	return []any{sv.ID, sv.Name, sv.Game, sv.InstallDir, sv.Map, sv.SessionName, sv.Port, sv.QueryPort,
 		sv.RCONPort, sv.MaxPlayers, sv.ServerPassword, sv.AdminPassword, sv.Mods, sv.ClusterID,
-		sv.ExtraArgs, sv.BattlEye, sv.AutoRestart, sv.CreatedAt.UTC().Format(time.RFC3339Nano), sv.HideConsole}
+		sv.ExtraArgs, sv.BattlEye, sv.AutoRestart, sv.CreatedAt.UTC().Format(time.RFC3339Nano), sv.HideConsole, sv.Crossplay}
 }
 
 func (s *Store) list() ([]Server, error) {
@@ -193,7 +237,7 @@ func (s *Store) Create(sv Server) (Server, error) {
 	if err := sv.conflictWith(others); err != nil {
 		return Server{}, err
 	}
-	_, err = s.db.Exec(`INSERT INTO servers (`+serverCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, serverArgs(sv)...)
+	_, err = s.db.Exec(`INSERT INTO servers (`+serverCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, serverArgs(sv)...)
 	if err != nil {
 		return Server{}, err
 	}
@@ -221,7 +265,7 @@ func (s *Store) Update(id string, sv Server) (Server, error) {
 	a := serverArgs(sv)
 	_, err = s.db.Exec(`UPDATE servers SET name=?, game=?, install_dir=?, map=?, session_name=?, port=?, query_port=?,
 		rcon_port=?, max_players=?, server_password=?, admin_password=?, mods=?, cluster_id=?, extra_args=?,
-		battleye=?, auto_restart=?, hide_console=? WHERE id=?`, append(append(a[1:17:17], sv.HideConsole), sv.ID)...)
+		battleye=?, auto_restart=?, hide_console=?, crossplay=? WHERE id=?`, append(a[1:17:17], sv.HideConsole, sv.Crossplay, sv.ID)...)
 	if err != nil {
 		return Server{}, err
 	}
@@ -420,7 +464,7 @@ func (s *Store) importLegacyJSON(dir string) error {
 		if sv.CreatedAt.IsZero() {
 			sv.CreatedAt = time.Now()
 		}
-		if _, err := tx.Exec(`INSERT OR IGNORE INTO servers (`+serverCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, serverArgs(sv)...); err != nil {
+		if _, err := tx.Exec(`INSERT OR IGNORE INTO servers (`+serverCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, serverArgs(sv)...); err != nil {
 			return fmt.Errorf("importando servidor %q: %w", sv.Name, err)
 		}
 	}

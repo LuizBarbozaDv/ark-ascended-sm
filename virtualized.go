@@ -112,7 +112,7 @@ func (s *Store) importOtherDB(path string) (int, error) {
 			log.Printf("servidor %q não importado: %v", sv.Name, err)
 			continue
 		}
-		if _, err := s.db.Exec(`INSERT INTO servers (`+serverCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, serverArgs(sv)...); err != nil {
+		if _, err := s.db.Exec(`INSERT INTO servers (`+serverCols+`) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`, serverArgs(sv)...); err != nil {
 			return n, fmt.Errorf("importando servidor %q: %w", sv.Name, err)
 		}
 		mine = append(mine, sv)

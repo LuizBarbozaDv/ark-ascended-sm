@@ -40,8 +40,8 @@ func TestImportFromBat(t *testing.T) {
 		sv.RCONPort != 32332 || sv.MaxPlayers != 4 || sv.Mods != "928708,947033" || !sv.BattlEye {
 		t.Fatalf("importado = %+v", sv)
 	}
-	if sv.ExtraArgs != "-servergamelog -ServerPlatform=ALL -crossplay -PreventHibernation" {
-		t.Fatalf("args extras = %q", sv.ExtraArgs)
+	if sv.ExtraArgs != "-servergamelog -PreventHibernation" || !sv.Crossplay {
+		t.Fatalf("args extras = %q, crossplay = %v", sv.ExtraArgs, sv.Crossplay)
 	}
 }
 

@@ -34,6 +34,7 @@ type Server struct {
 	BattlEye       bool      `json:"battlEye"`
 	AutoRestart    bool      `json:"autoRestart"`
 	HideConsole    bool      `json:"hideConsole"` // inicia sem a janela de console do ARK
+	Crossplay      bool      `json:"crossplay"`   // aceita jogadores de Xbox e PlayStation (-ServerPlatform=ALL)
 	ClusterDir     string    `json:"clusterDir"`  // pasta compartilhada do cluster (vem da tabela clusters; não é gravada em servers)
 	CreatedAt      time.Time `json:"createdAt"`
 }
@@ -203,6 +204,9 @@ func (sv *Server) LaunchArgs() []string {
 	if !sv.BattlEye {
 		args = append(args, "-NoBattlEye")
 	}
+	if sv.Crossplay && !hasDashArg(sv.ExtraArgs, "serverplatform") {
+		args = append(args, "-ServerPlatform=ALL")
+	}
 	if sv.ClusterID != "" {
 		args = append(args, "-clusterid="+sv.ClusterID)
 		if sv.ClusterDir != "" {
@@ -294,6 +298,7 @@ func ReadExisting(dir string) (Server, error) {
 		}
 		sv.Mods, sv.ClusterID = li.Mods, li.ClusterID
 		sv.BattlEye = !li.NoBattlEye
+		sv.Crossplay = li.Crossplay
 		sv.ExtraArgs = strings.Join(li.Extra, " ")
 	} else if m := mapFromSaves(sv.InstallDir); m != "" {
 		sv.Map = m
@@ -303,4 +308,42 @@ func ReadExisting(dir string) (Server, error) {
 		sv.Name = filepath.Base(sv.InstallDir)
 	}
 	return sv, nil
+}
+
+// hasDashArg diz se os argumentos extras já têm -<name> (com ou sem =valor).
+func hasDashArg(extra, name string) bool {
+	for _, f := range strings.Fields(extra) {
+		k := strings.ToLower(strings.TrimLeft(f, "-"))
+		if i := strings.IndexByte(k, '='); i >= 0 {
+			k = k[:i]
+		}
+		if strings.HasPrefix(f, "-") && k == name {
+			return true
+		}
+	}
+	return false
+}
+
+// crossplayPlatform diz se um valor de -ServerPlatform abre o servidor para consoles.
+// PC sozinho é o padrão do ASA; ALL ou qualquer lista com XSX/PS5 é crossplay.
+func crossplayPlatform(v string) bool {
+	return !strings.EqualFold(strings.Trim(v, `"`), "PC")
+}
+
+// splitCrossplayArgs tira -ServerPlatform=... e -crossplay dos argumentos extras.
+// Devolve o resto, se o crossplay estava ligado e se achou algum dos dois.
+func splitCrossplayArgs(extra string) (rest string, on, found bool) {
+	var keep []string
+	for _, f := range strings.Fields(extra) {
+		k, v, _ := strings.Cut(strings.TrimLeft(f, "-"), "=")
+		switch {
+		case strings.HasPrefix(f, "-") && strings.EqualFold(k, "serverplatform"):
+			found, on = true, on || crossplayPlatform(v)
+		case strings.HasPrefix(f, "-") && strings.EqualFold(k, "crossplay"):
+			found, on = true, true
+		default:
+			keep = append(keep, f)
+		}
+	}
+	return strings.Join(keep, " "), on, found
 }

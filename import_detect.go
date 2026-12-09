@@ -31,6 +31,7 @@ type launchInfo struct {
 	Mods        string
 	ClusterID   string
 	NoBattlEye  bool
+	Crossplay   bool
 	Extra       []string
 }
 
@@ -38,6 +39,7 @@ type launchInfo struct {
 var dashHandled = map[string]bool{
 	"log": true, "port": true, "queryport": true, "rconport": true, "mods": true, "winlivemaxplayers": true,
 	"nobattleye": true, "clusterid": true, "clusterdiroverride": true, "curseforgeapikey": true,
+	"serverplatform": true, "crossplay": true,
 }
 
 // findLaunchScript procura o .bat/.cmd mais recente da pasta que inicia este servidor.
@@ -120,6 +122,10 @@ func parseLaunchLine(line string) launchInfo {
 			li.ClusterID = val
 		case "nobattleye":
 			li.NoBattlEye = true
+		case "serverplatform":
+			li.Crossplay = li.Crossplay || crossplayPlatform(val)
+		case "crossplay":
+			li.Crossplay = true
 		}
 		if !dashHandled[name] {
 			li.Extra = append(li.Extra, strings.TrimSpace(d[0]))
