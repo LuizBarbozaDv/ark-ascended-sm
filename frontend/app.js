@@ -239,6 +239,12 @@ function stopLogPoll() {
   st.logTimer = null;
 }
 
+// Selo de estado. Fora de "parado", vira botão que abre o Console do servidor.
+function stateBadge(id, state, extra = '') {
+  if (state === 'stopped') return `<span class="badge ${state}">${tr(STATE[state])}${extra}</span>`;
+  return `<button type="button" class="badge ${state} badge-link" data-console="${id}" title="${tr('Abrir o Console')}">${tr(STATE[state])}${extra}${icon('terminal')}</button>`;
+}
+
 function navigate(view, extra = {}) {
   stopLogPoll();
   Object.assign(st, { view }, extra);
@@ -319,7 +325,7 @@ function cardHTML(s) {
     : `<button class="btn go" data-action="start" data-id="${s.id}" ${stopped && s.installed ? '' : 'disabled'}>${icon('play')}${tr('Iniciar')}</button>`;
   return `<article class="srv-card ${state}">
     <div class="card-top">
-      <span class="badge ${state}">${tr(STATE[state])}</span>
+      ${stateBadge(s.id, state)}
       ${running ? `<span class="uptime">${tr('há {t}', { t: uptime(s) })}</span>` : ''}
       <span class="spacer"></span>
       <button class="btn icon" title="${tr('Abrir a pasta do servidor')}" data-action="open-folder" data-id="${s.id}">${icon('folder')}</button>
@@ -375,7 +381,7 @@ function renderDetailHead() {
       <h2>${esc(s.name)}</h2>
       <div class="meta">${esc(s.map)} · ${tr('porta')} ${s.port} · RCON ${s.rconPort}${s.status.pid ? ` · PID ${s.status.pid}` : ''}</div>
     </div>
-    <span class="badge ${state}">${tr(STATE[state])}${running ? ` · ${uptime(s)}` : ''}</span>
+    ${stateBadge(s.id, state, running ? ` · ${uptime(s)}` : '')}
     <div class="buttons">
       <button class="btn go" data-action="start" data-id="${s.id}" ${stopped && s.installed ? '' : 'disabled'}>${icon('play')}${tr('Iniciar')}</button>
       <button class="btn" data-action="stop" data-id="${s.id}" ${running ? '' : 'disabled'}>${icon('stop')}${tr('Parar')}</button>
@@ -1609,6 +1615,15 @@ document.addEventListener('click', (e) => {
   if (nav) {
     if (nav.dataset.nav === st.view && st.view === 'config-editor') return;
     return run(async () => { if (await ceConfirmLeave()) navigate(nav.dataset.nav); });
+  }
+
+  const cons = e.target.closest('[data-console]');
+  if (cons) {
+    if (st.view === 'server' && st.selected === cons.dataset.console) {
+      st.tab = 'console';
+      return renderTab();
+    }
+    return navigate('server', { selected: cons.dataset.console, tab: 'console' });
   }
 
   const open = e.target.closest('[data-open]');

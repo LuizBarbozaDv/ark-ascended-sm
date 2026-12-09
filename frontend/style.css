@@ -491,3 +491,9 @@ input[type=range]:focus { box-shadow: none; }
 :root[data-theme="dark"] .ce-savebar .btn:not(.primary):hover:not(:disabled) { background: #363d4b; }
 :root[data-theme="dark"] .toast, :root[data-theme="dark"] .ce-savebar { border: 1px solid #3b4351; }
 :root[data-theme="dark"] #log { border-color: var(--line); background: #0b0d11; }
+
+/* selo de estado clicável (abre o Console) */
+.badge-link { border: 0; cursor: pointer; font: inherit; font-size: 12px; font-weight: 500; }
+.badge-link svg.i { width: 12px; height: 12px; margin-left: 2px; opacity: .55; }
+.badge-link:hover { filter: brightness(.96); text-decoration: underline; }
+.badge-link:hover svg.i { opacity: 1; }

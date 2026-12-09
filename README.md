@@ -86,7 +86,7 @@ Os números abaixo são uma **estimativa** para quem monta um servidor de ASA pe
   - O ASA cria a própria janela "Server Console" (classe `FConsoleWindow`), mesmo sem `-log`.
   - O painel encontra essa janela e a esconde enquanto o servidor roda.
 - **Adoção de servidores em execução.** Se o painel for fechado e aberto de novo, ele reconhece os `ArkAscendedServer.exe` que continuam rodando e volta a controlá-los.
-- **Console por servidor.** Mostra o log do painel e do SteamCMD e envia comandos RCON.
+- **Console por servidor.** Mostra o log do painel e do SteamCMD e envia comandos RCON. Clicar no estado do card (Rodando, Atualizando, Parando) abre o Console direto.
 - **Uma cópia por vez.** Só uma instância do painel abre; abrir de novo traz a janela existente para a frente. Ao fechar com servidores rodando, o painel pergunta antes.
 
 ### Server Manager › Cluster
