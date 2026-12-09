@@ -75,3 +75,12 @@ func TestSteamCMDPrefersConfigured(t *testing.T) {
 		t.Fatalf("steamCMD = %q, %v", p, err)
 	}
 }
+
+func TestIsSteamCMDRelaunch(t *testing.T) {
+	if !isSteamCMDRelaunch("[----] Update complete, launching...") {
+		t.Fatal("não reconheceu o reinício do SteamCMD")
+	}
+	if isSteamCMDRelaunch("Success! App '2430930' fully installed.") {
+		t.Fatal("reconheceu uma linha comum como reinício")
+	}
+}

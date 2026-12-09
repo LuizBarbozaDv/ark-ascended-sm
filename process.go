@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"bytes"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -269,30 +270,17 @@ func (m *Manager) Update(sv Server, resolve func(logf func(string, ...any)) (str
 			fail(L("⚠ Não foi possível preparar o SteamCMD: %v", "⚠ Could not set up SteamCMD: %v"), err)
 			return
 		}
-		cmd := exec.Command(steamcmd, "+force_install_dir", sv.InstallDir, "+login", "anonymous",
-			"+app_update", sv.SteamAppID(), "validate", "+quit")
-		cmd.Dir = filepath.Dir(steamcmd)
-		hideWindow(cmd)
-		out, err := cmd.StdoutPipe()
-		if err != nil {
-			fail("⚠ %v", err)
-			return
-		}
-		cmd.Stderr = cmd.Stdout
-		if err := cmd.Start(); err != nil {
-			fail(L("⚠ Falha ao executar o steamcmd: %v", "⚠ Failed to run steamcmd: %v"), err)
-			return
-		}
-		in.log.Add(L("SteamCMD: instalando/atualizando app %s em %s", "SteamCMD: installing/updating app %s in %s"), sv.SteamAppID(), sv.InstallDir)
-		sc := bufio.NewScanner(out)
-		sc.Buffer(make([]byte, 64*1024), 1024*1024)
-		sc.Split(splitLines)
-		for sc.Scan() {
-			if t := strings.TrimSpace(sc.Text()); t != "" {
-				in.log.Add("%s", t)
+		// Quando o SteamCMD se atualiza, ele reinicia e o processo original sai com código 7
+		// sem ter atualizado o jogo. Nesse caso roda de novo, uma vez só.
+		for attempt := 1; ; attempt++ {
+			var selfUpdated bool
+			selfUpdated, err = runSteamCMD(steamcmd, sv, in.log)
+			if err == nil || !selfUpdated || attempt >= 2 {
+				break
 			}
+			in.log.Add("%s", L("↻ O SteamCMD se atualizou; rodando de novo para atualizar o servidor…",
+				"↻ SteamCMD updated itself; running again to update the server…"))
 		}
-		err = cmd.Wait()
 		m.mu.Lock()
 		in.state = "stopped"
 		m.mu.Unlock()
@@ -303,6 +291,42 @@ func (m *Manager) Update(sv Server, resolve func(logf func(string, ...any)) (str
 		}
 	}()
 	return nil
+}
+
+// runSteamCMD roda uma vez o app_update e manda a saída para o log. selfUpdated diz se o
+// SteamCMD terminou se reiniciando por causa de uma atualização dele mesmo.
+func runSteamCMD(steamcmd string, sv Server, log *LogBuffer) (selfUpdated bool, err error) {
+	cmd := exec.Command(steamcmd, "+force_install_dir", sv.InstallDir, "+login", "anonymous",
+		"+app_update", sv.SteamAppID(), "validate", "+quit")
+	cmd.Dir = filepath.Dir(steamcmd)
+	hideWindow(cmd)
+	out, err := cmd.StdoutPipe()
+	if err != nil {
+		return false, err
+	}
+	cmd.Stderr = cmd.Stdout
+	if err := cmd.Start(); err != nil {
+		return false, fmt.Errorf(L("falha ao executar o steamcmd: %w", "failed to run steamcmd: %w"), err)
+	}
+	log.Add(L("SteamCMD: instalando/atualizando app %s em %s", "SteamCMD: installing/updating app %s in %s"), sv.SteamAppID(), sv.InstallDir)
+	sc := bufio.NewScanner(out)
+	sc.Buffer(make([]byte, 64*1024), 1024*1024)
+	sc.Split(splitLines)
+	sawRelaunch := false
+	for sc.Scan() {
+		if t := strings.TrimSpace(sc.Text()); t != "" {
+			log.Add("%s", t)
+			sawRelaunch = sawRelaunch || isSteamCMDRelaunch(t)
+		}
+	}
+	err = cmd.Wait()
+	var exitErr *exec.ExitError
+	return err != nil && sawRelaunch && errors.As(err, &exitErr) && exitErr.ExitCode() == 7, err
+}
+
+// isSteamCMDRelaunch reconhece a linha que o SteamCMD escreve antes de se reiniciar.
+func isSteamCMDRelaunch(line string) bool {
+	return strings.Contains(strings.ToLower(line), "update complete, launching")
 }
 
 // splitLines separa por \n ou \r (o SteamCMD usa \r no progresso).
