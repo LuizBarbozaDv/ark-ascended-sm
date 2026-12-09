@@ -214,6 +214,7 @@ export namespace main {
 	    steamcmdPath: string;
 	    language: string;
 	    curseforgeKey: string;
+	    theme: string;
 	
 	    static createFrom(source: any = {}) {
 	        return new PanelConfig(source);
@@ -224,6 +225,7 @@ export namespace main {
 	        this.steamcmdPath = source["steamcmdPath"];
 	        this.language = source["language"];
 	        this.curseforgeKey = source["curseforgeKey"];
+	        this.theme = source["theme"];
 	    }
 	}
 	export class Server {
@@ -245,6 +247,7 @@ export namespace main {
 	    battlEye: boolean;
 	    autoRestart: boolean;
 	    hideConsole: boolean;
+	    crossplay: boolean;
 	    clusterDir: string;
 	    // Go type: time
 	    createdAt: any;
@@ -273,6 +276,7 @@ export namespace main {
 	        this.battlEye = source["battlEye"];
 	        this.autoRestart = source["autoRestart"];
 	        this.hideConsole = source["hideConsole"];
+	        this.crossplay = source["crossplay"];
 	        this.clusterDir = source["clusterDir"];
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	    }
@@ -349,6 +353,7 @@ export namespace main {
 	    battlEye: boolean;
 	    autoRestart: boolean;
 	    hideConsole: boolean;
+	    crossplay: boolean;
 	    clusterDir: string;
 	    // Go type: time
 	    createdAt: any;
@@ -383,6 +388,7 @@ export namespace main {
 	        this.battlEye = source["battlEye"];
 	        this.autoRestart = source["autoRestart"];
 	        this.hideConsole = source["hideConsole"];
+	        this.crossplay = source["crossplay"];
 	        this.clusterDir = source["clusterDir"];
 	        this.createdAt = this.convertValues(source["createdAt"], null);
 	        this.status = this.convertValues(source["status"], Status);
