@@ -213,7 +213,7 @@ O painel grava a lista de IDs (`servers.mods`, por exemplo `928708,929420`) e pa
 
 ## Uso
 
-1. Rode `ark-ascended-sm.exe`.
+1. Baixe o `ark-ascended-sm.exe` da [última versão](https://github.com/LuizBarbozaDv/ark-ascended-sm/releases/latest) e abra. Não precisa instalar: na primeira abertura o painel cria o atalho na área de trabalho. Como o exe não é assinado, o SmartScreen pode avisar; clique em **Mais informações → Executar assim mesmo**.
 2. Em **⚙ Configurações do painel**, indique o `steamcmd.exe` e, se quiser, a chave do CurseForge.
 3. Em **Servers**, clique em **+ Novo servidor** (ou **Importar existente**), preencha e salve.
 4. Clique em **Atualizar** para baixar os arquivos e depois em **Iniciar**.
@@ -230,6 +230,14 @@ go install github.com/wailsapp/wails/v2/cmd/wails@latest
 go test ./...      # testes
 wails dev          # janela com recarga automática
 wails build        # gera build\bin\ark-ascended-sm.exe
+```
+
+### Publicar uma versão
+O workflow [`.github/workflows/release.yml`](.github/workflows/release.yml) roda quando uma tag `vX.Y.Z` chega ao GitHub. Ele confere `gofmt`, `go vet` e os testes, compila o exe numa máquina Windows com a versão da tag e publica a Release com o `ark-ascended-sm.exe` anexado:
+
+```powershell
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 ### Autoteste da janela real

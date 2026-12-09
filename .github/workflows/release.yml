@@ -1,0 +1,60 @@
+# Publica uma Release com o executável quando uma tag de versão (v1.2.3) é enviada:
+#   git tag v0.3.0
+#   git push origin v0.3.0
+# A versão do exe (Propriedades > Detalhes) vem da tag, não do wails.json.
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Instalar o Wails CLI (mesma versão do go.mod)
+        shell: pwsh
+        run: |
+          $v = (go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)
+          go install "github.com/wailsapp/wails/v2/cmd/wails@$v"
+
+      - name: Checar formatação, vet e testes
+        shell: pwsh
+        run: |
+          $fmt = gofmt -l .
+          if ($fmt) { Write-Error "arquivos sem gofmt: $fmt"; exit 1 }
+          go vet .
+          go test -count=1 ./...
+
+      - name: Usar a versão da tag
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          $cfg = Get-Content wails.json -Raw | ConvertFrom-Json
+          $cfg.info.productVersion = $version
+          $cfg | ConvertTo-Json -Depth 10 | Set-Content wails.json -Encoding utf8
+
+      - name: Compilar
+        shell: pwsh
+        run: wails build -clean -trimpath
+
+      - name: Publicar a Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Ark Ascended SM ${{ github.ref_name }}
+          generate_release_notes: true
+          files: build/bin/ark-ascended-sm.exe
+          body: |
+            Baixe o **ark-ascended-sm.exe** abaixo e abra. Não precisa instalar: na primeira abertura o painel cria um atalho na área de trabalho.
+
+            Requer Windows 10 ou 11 (com o WebView2, que já vem no sistema). Como o exe não é assinado, o SmartScreen pode avisar: clique em **Mais informações → Executar assim mesmo**.
