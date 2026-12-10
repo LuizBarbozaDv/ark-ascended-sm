@@ -185,6 +185,11 @@ var Schema = func() []Setting {
 		flag(gus, "AllowSpeedLeveling", "False", "Permitir upar velocidade"),
 		flag(gus, "AllowFlyerSpeedLeveling", "False", "Permitir upar velocidade dos voadores"),
 	))
+	add(group("dinos", "Criopods",
+		flag(gus, "DisableCryopodFridgeRequirement", "False", "Soltar criopods sem criofrio").desc("Permite soltar o dino do criopod sem estar perto de um criofrio ligado."),
+		flag(gus, "DisableCryopodEnemyCheck", "False", "Usar criopods com inimigos por perto").desc("No PvP, permite guardar e soltar dinos mesmo com inimigos perto."),
+		integer(gus, "CryopodNerfDuration", "", "Duração da cryo sickness (segundos)", 0, 600, 1).desc("Tempo que o dino fica fraco depois de sair do criopod no PvP. 0 = sem cryo sickness. Vazio = padrão do jogo."),
+	))
 
 	// ---------- Estruturas ----------
 	add(group("estruturas", "Resistência e dano",

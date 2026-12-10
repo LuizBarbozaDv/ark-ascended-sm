@@ -64,6 +64,9 @@ var schemaEN = map[string][2]string{ // Key -> {label, descrição}
 	"PoopIntervalMultiplier":                {"Poop interval", "Lower = faster."},
 	"AllowSpeedLeveling":                    {"Allow speed leveling", ""},
 	"AllowFlyerSpeedLeveling":               {"Allow flyer speed leveling", ""},
+	"DisableCryopodFridgeRequirement":       {"Deploy cryopods without a cryofridge", "Allows releasing a dino from its cryopod without being near a powered cryofridge."},
+	"DisableCryopodEnemyCheck":              {"Use cryopods with enemies nearby", "In PvP, allows storing and releasing dinos even with enemies nearby."},
+	"CryopodNerfDuration":                   {"Cryo sickness duration (seconds)", "How long a dino stays weakened after leaving the cryopod in PvP. 0 = no cryo sickness. Empty = game default."},
 	// Estruturas
 	"StructureResistanceMultiplier":       {"Structure resistance", "Lower = they take less damage."},
 	"StructureDamageMultiplier":           {"Structure damage (turrets etc.)", ""},
@@ -125,6 +128,7 @@ var groupEN = map[string]string{
 	"Necessidades":        "Needs",
 	"Selvagens":           "Wild",
 	"Todos os dinos":      "All dinos",
+	"Criopods":            "Cryopods",
 	"Resistência e dano":  "Resistance and damage",
 	"Construção":          "Building",
 	"Decay":               "Decay",
