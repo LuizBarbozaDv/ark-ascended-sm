@@ -26,6 +26,10 @@ export function CheckAppUpdate() {
   return window['go']['main']['App']['CheckAppUpdate']();
 }
 
+export function CheckServerBuilds() {
+  return window['go']['main']['App']['CheckServerBuilds']();
+}
+
 export function ConfigTabs() {
   return window['go']['main']['App']['ConfigTabs']();
 }

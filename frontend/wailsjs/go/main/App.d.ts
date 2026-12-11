@@ -14,6 +14,8 @@ export function CFTestKey(arg1:string):Promise<string>;
 
 export function CheckAppUpdate():Promise<main.AppUpdate>;
 
+export function CheckServerBuilds():Promise<void>;
+
 export function ConfigTabs():Promise<Array<main.ConfigTab>>;
 
 export function CreateCluster(arg1:string,arg2:string):Promise<main.ClusterView>;

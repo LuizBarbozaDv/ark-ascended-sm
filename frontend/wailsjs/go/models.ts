@@ -385,6 +385,9 @@ export namespace main {
 	    installed: boolean;
 	    warning?: string;
 	    pending: number;
+	    build: string;
+	    latestBuild: string;
+	    outdated: boolean;
 	
 	    static createFrom(source: any = {}) {
 	        return new ServerView(source);
@@ -419,6 +422,9 @@ export namespace main {
 	        this.installed = source["installed"];
 	        this.warning = source["warning"];
 	        this.pending = source["pending"];
+	        this.build = source["build"];
+	        this.latestBuild = source["latestBuild"];
+	        this.outdated = source["outdated"];
 	    }
 	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
