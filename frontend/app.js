@@ -102,7 +102,7 @@ async function applyLanguage(lang) {
 // Mapas oficiais do ASA: [nome usado na linha de comando, nome exibido]
 const MAPS = [['TheIsland_WP', 'The Island'], ['ScorchedEarth_WP', 'Scorched Earth'], ['TheCenter_WP', 'The Center'],
   ['Aberration_WP', 'Aberration'], ['Extinction_WP', 'Extinction'], ['Ragnarok_WP', 'Ragnarok'], ['Valguero_WP', 'Valguero'],
-  ['Astraeos_WP', 'Astraeos'], ['LostColony_WP', 'Lost Colony'], ['BobsMissions_WP', 'Club ARK']];
+  ['Astraeos_WP', 'Astraeos'], ['LostColony_WP', 'Lost Colony'], ['Dragontopia_WP', 'Dragontopia'], ['BobsMissions_WP', 'Club ARK']];
 const STATE = { stopped: 'PARADO', running: 'RODANDO', stopping: 'PARANDO…', updating: 'ATUALIZANDO…' };
 
 const st = {
