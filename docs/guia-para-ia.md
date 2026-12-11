@@ -74,7 +74,7 @@ wails build                      # build\bin\ark-ascended-sm.exe
 5. **Lista de jogadores online** (`ListPlayers`) na página do servidor.
 6. **Cluster:** interface para `-clusterid` e a pasta de transferência compartilhada.
 7. **Mais opções no Config Editor.** Confira o nome exato da chave e a seção (GUS `[ServerSettings]` ou Game.ini `[/script/shootergame.shootergamemode]`) antes de adicionar.
-8. **Atualização automática** do servidor quando sair versão nova (comparar `buildid` via SteamCMD `app_info_print`).
+8. **Atualização em horário vazio:** hoje o painel avisa e atualiza ao Iniciar/Reiniciar ([buildcheck.go](../buildcheck.go)); falta atualizar sozinho um servidor rodando, com aviso aos jogadores por RCON antes.
 
 ## Commits
 

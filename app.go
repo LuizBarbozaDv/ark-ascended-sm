@@ -21,6 +21,7 @@ type App struct {
 	store    *Store
 	mgr      *Manager
 	quitting bool // fechando para abrir a versão nova: não pergunta nada
+	builds   buildCache
 }
 
 func NewApp(store *Store) *App {
@@ -32,6 +33,7 @@ func (a *App) startup(ctx context.Context) {
 	a.ctx = ctx
 	a.adoptRunning()
 	go a.ensureDesktopShortcut()
+	go a.watchBuilds()
 }
 
 // adoptRunning reconhece servidores que continuaram rodando depois que o painel foi
@@ -101,6 +103,10 @@ type ServerView struct {
 	Installed bool   `json:"installed"`
 	Warning   string `json:"warning,omitempty"`
 	Pending   int    `json:"pending"` // alterações do Config Editor esperando o servidor parar
+	// Versão instalada e a mais nova da Steam; Outdated = precisa atualizar para aparecer na busca.
+	Build       string `json:"build"`
+	LatestBuild string `json:"latestBuild"`
+	Outdated    bool   `json:"outdated"`
 }
 
 type IniDoc struct {
@@ -109,8 +115,10 @@ type IniDoc struct {
 }
 
 func (a *App) view(sv Server) ServerView {
-	return ServerView{Server: sv, Status: a.mgr.Status(sv.ID), Command: sv.CommandLine(), ConfigDir: sv.ConfigDir(),
+	v := ServerView{Server: sv, Status: a.mgr.Status(sv.ID), Command: sv.CommandLine(), ConfigDir: sv.ConfigDir(),
 		Installed: sv.Installed(), Pending: len(a.store.Pending(sv.ID))}
+	v.Build, v.LatestBuild, v.Outdated = a.outdated(sv)
+	return v
 }
 
 // InstallRoot devolve a pasta padrão dos servidores (C:\ARKServers).
@@ -290,6 +298,18 @@ func (a *App) Start(id string) error {
 	if err != nil {
 		return err
 	}
+	// Desatualizado: o jogo não mostraria o servidor na busca. Atualiza e inicia em seguida.
+	if installed, latest, out := a.outdated(sv); out && sv.Installed() {
+		a.mgr.Log(id).Add(L("Servidor desatualizado (versão %s, a atual é %s). Atualizando antes de iniciar…",
+			"Server is outdated (build %s, current is %s). Updating before starting…"), installed, latest)
+		return a.mgr.Update(sv, a.steamCMD, func() {
+			if cur, ok := a.store.Get(id); ok {
+				if err := a.mgr.Start(cur); err != nil {
+					a.mgr.Log(id).Add(L("⚠ Falha ao iniciar: %v", "⚠ Failed to start: %v"), err)
+				}
+			}
+		})
+	}
 	return a.mgr.Start(sv)
 }
 
@@ -302,14 +322,36 @@ func (a *App) Stop(id string) error {
 	return err
 }
 
-func (a *App) Restart(id string) error { return a.mgr.Restart(id) }
+// Restart para e inicia de novo. Se o servidor estiver desatualizado, o início passa
+// pelo Start, que atualiza antes.
+func (a *App) Restart(id string) error {
+	sv, err := a.server(id)
+	if err != nil {
+		return err
+	}
+	if _, _, out := a.outdated(sv); !out {
+		return a.mgr.Restart(id)
+	}
+	done, err := a.mgr.Stop(sv)
+	if err != nil {
+		return err
+	}
+	go func() {
+		<-done
+		time.Sleep(3 * time.Second)
+		if err := a.Start(id); err != nil {
+			a.mgr.Log(id).Add(L("Falha ao reiniciar: %v", "Restart failed: %v"), err)
+		}
+	}()
+	return nil
+}
 
 func (a *App) Update(id string) error {
 	sv, err := a.server(id)
 	if err != nil {
 		return err
 	}
-	return a.mgr.Update(sv, a.steamCMD)
+	return a.mgr.Update(sv, a.steamCMD, nil)
 }
 
 // --- configurações (formulário) ---

@@ -79,6 +79,7 @@ Os números abaixo são uma **estimativa** para quem monta um servidor de ASA pe
   - Duplicar copia os INIs.
   - Excluir não apaga os arquivos do jogo.
 - **Instalar e atualizar** os arquivos do servidor pelo **SteamCMD** (veja [Comunicação com a Steam](#comunicação-com-a-steam)).
+- **Aviso de versão nova do ARK.** A cada 30 minutos o painel compara a versão instalada (o `appmanifest` da pasta) com a atual da Steam (`app_info_print`). Servidor desatualizado some da busca do jogo, então o card avisa, e **Iniciar** ou **Reiniciar** atualiza antes de subir.
 - **Iniciar, parar e reiniciar.**
   - Parar salva o mundo via RCON (`SaveWorld`) e fecha com `DoExit`. Se o RCON não responder, o painel encerra o processo.
   - O **reinício automático** opcional entra em ação se o servidor cair.

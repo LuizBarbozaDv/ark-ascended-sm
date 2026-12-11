@@ -498,3 +498,5 @@ input[type=range]:focus { box-shadow: none; }
 .badge-link:hover { filter: brightness(.96); text-decoration: underline; }
 .badge-link:hover svg.i { opacity: 1; }
 .tb-update { height: 30px; padding: 0 12px; font-size: 13px; }
+.detail-note { flex-basis: 100%; }
+.detail-note .card-warn { margin: 0; }

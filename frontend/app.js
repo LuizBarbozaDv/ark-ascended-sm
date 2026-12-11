@@ -242,6 +242,15 @@ function stopLogPoll() {
 }
 
 // Selo de estado. Fora de "parado", vira botão que abre o Console do servidor.
+// Aviso de versão nova do ARK: servidor desatualizado some da busca do jogo.
+function outdatedNote(s) {
+  if (!s.outdated || s.status.state === 'updating') return '';
+  const msg = s.status.state === 'stopped'
+    ? tr('Saiu uma versão nova do ARK: o servidor precisa ser atualizado para aparecer na busca do jogo. Ao clicar em Iniciar, o painel atualiza antes.')
+    : tr('Saiu uma versão nova do ARK: o servidor precisa ser atualizado para aparecer na busca do jogo. Clique em Reiniciar para atualizar.');
+  return `<div class="card-warn" title="${tr('Versão instalada {a}, versão atual {b}', { a: s.build, b: s.latestBuild })}">${icon('alert')}<span>${msg}</span></div>`;
+}
+
 function stateBadge(id, state, extra = '') {
   if (state === 'stopped') return `<span class="badge ${state}">${tr(STATE[state])}${extra}</span>`;
   return `<button type="button" class="badge ${state} badge-link" data-console="${id}" title="${tr('Abrir o Console')}">${tr(STATE[state])}${extra}${icon('terminal')}</button>`;
@@ -373,6 +382,7 @@ function cardHTML(s) {
     ${clusterOf(s) ? `<div class="card-cluster" data-nav="cluster" title="${tr('Abrir a aba Cluster')}">${icon('network')}${tr('Cluster')}: <b>${esc(clusterOf(s).name)}</b></div>` : ''}
     ${s.pending ? `<div class="card-info">${icon('clock')}${tr(s.pending === 1 ? '1 alteração do Config Editor será aplicada no próximo início.' : '{n} alterações do Config Editor serão aplicadas no próximo início.', { n: s.pending })}</div>` : ''}
     ${s.installed ? '' : `<div class="card-warn">${icon('alert')}${tr('Arquivos do servidor não instalados. Use Atualizar para baixar.')}</div>`}
+    ${outdatedNote(s)}
     <div class="card-actions">
       ${startStop}
       <button class="btn" data-action="restart" data-id="${s.id}" ${running ? '' : 'disabled'} title="${tr('Salva o mundo, fecha e inicia de novo')}">${icon('restart')}${tr('Reiniciar')}</button>
@@ -421,7 +431,8 @@ function renderDetailHead() {
       <button class="btn" data-action="update" data-id="${s.id}" ${stopped ? '' : 'disabled'}>${icon('download')}${tr(s.installed ? 'Atualizar' : 'Instalar')}</button>
       <button class="btn" data-action="duplicate" data-id="${s.id}">${icon('copy')}${tr('Duplicar')}</button>
       <button class="btn danger" data-action="delete" data-id="${s.id}" ${stopped ? '' : 'disabled'}>${icon('trash')}${tr('Excluir')}</button>
-    </div>`;
+    </div>
+    ${s.outdated ? `<div class="detail-note">${outdatedNote(s)}</div>` : ''}`;
 }
 
 function renderTab() {
@@ -1587,6 +1598,11 @@ async function action(name, el) {
     case 'start':
     case 'stop':
       await call({ start: 'Start', stop: 'Stop', restart: 'Restart' }[name], id);
+      if (name !== 'stop' && byId(id)?.outdated) {
+        toast(tr('Servidor desatualizado: o painel atualiza e depois inicia. Acompanhe no Console.'));
+        await refresh();
+        return navigate('server', { selected: id, tab: 'console' });
+      }
       toast(tr({ start: 'Iniciando servidor…', stop: 'Parando servidor (salvando o mundo)…', restart: 'Reiniciando servidor…' }[name]));
       return refresh();
     case 'update':

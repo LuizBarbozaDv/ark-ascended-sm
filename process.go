@@ -245,7 +245,11 @@ func (m *Manager) Restart(id string) error {
 // Update instala ou atualiza os arquivos do servidor pelo SteamCMD. O steamcmd.exe vem de
 // resolve, que pode baixá-lo na primeira vez; por isso tudo roda em segundo plano e o
 // andamento (e os erros) aparece no Console do servidor.
-func (m *Manager) Update(sv Server, resolve func(logf func(string, ...any)) (string, error)) error {
+// steamcmdMu garante um SteamCMD rodando por vez (instalações e checagem de versão).
+var steamcmdMu sync.Mutex
+
+// then, se não for nil, roda depois de uma atualização sem erro (usado para iniciar em seguida).
+func (m *Manager) Update(sv Server, resolve func(logf func(string, ...any)) (string, error), then func()) error {
 	if err := os.MkdirAll(sv.InstallDir, 0o755); err != nil {
 		return err
 	}
@@ -270,6 +274,12 @@ func (m *Manager) Update(sv Server, resolve func(logf func(string, ...any)) (str
 			fail(L("⚠ Não foi possível preparar o SteamCMD: %v", "⚠ Could not set up SteamCMD: %v"), err)
 			return
 		}
+		// Um SteamCMD por vez: duas cópias na mesma pasta do SteamCMD brigam pelo lock.
+		if !steamcmdMu.TryLock() {
+			in.log.Add("%s", L("Aguardando outra instalação terminar…", "Waiting for another install to finish…"))
+			steamcmdMu.Lock()
+		}
+		defer steamcmdMu.Unlock()
 		// Quando o SteamCMD se atualiza, ele reinicia e o processo original sai com código 7
 		// sem ter atualizado o jogo. Nesse caso roda de novo, uma vez só.
 		for attempt := 1; ; attempt++ {
@@ -286,8 +296,11 @@ func (m *Manager) Update(sv Server, resolve func(logf func(string, ...any)) (str
 		m.mu.Unlock()
 		if err != nil {
 			in.log.Add(L("⚠ SteamCMD terminou com erro: %v", "⚠ SteamCMD finished with an error: %v"), err)
-		} else {
-			in.log.Add("%s", L("✔ SteamCMD concluído.", "✔ SteamCMD finished."))
+			return
+		}
+		in.log.Add("%s", L("✔ SteamCMD concluído.", "✔ SteamCMD finished."))
+		if then != nil {
+			then()
 		}
 	}()
 	return nil

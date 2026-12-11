@@ -59,6 +59,7 @@ Não há framework de frontend, bundler nem `npm`.
 | `import_detect.go` | Na importação, lê mapa, portas, mods e cluster do script de início (`.bat`/`.cmd`) ou, sem ele, do save mais recente. |
 | `shortcut.go` | Na primeira abertura, cria o atalho da área de trabalho via PowerShell (`WScript.Shell`) e marca `desktopShortcut` na tabela `config`. Não roda no exe de dev, no autoteste nem com `ARKSM_DATA`. |
 | `steamcmd.go` | Acha o `steamcmd.exe` (o caminho configurado em bancos antigos ou o da pasta de dados) e, se faltar, baixa o zip oficial da Valve e extrai. `Manager.Update` chama isso em segundo plano e mostra o andamento no Console. |
+| `buildcheck.go` | Versão do servidor: `installedBuild` lê o `appmanifest_2430930.acf` da pasta; `refreshLatestBuild` pergunta ao SteamCMD (`app_info_print`) o buildid público, ao abrir e a cada 30 min. `ServerView.Outdated` liga o aviso no card, e `App.Start`/`App.Restart` atualizam antes de iniciar. Um SteamCMD por vez (`steamcmdMu`, em process.go). |
 | `updater.go` | Atualização do próprio painel: `CheckAppUpdate` consulta a última Release no GitHub; `InstallAppUpdate` baixa o exe, troca o atual (renomeia para `.old`), abre o novo com `ARKSM_UPDATED_FROM=<pid>` e fecha. `afterSelfUpdate` (início do `main`) espera o antigo sair, por causa da instância única, e apaga o `.old`. A versão vem de `-ldflags "-X main.appVersion=..."` no workflow; build local é `dev`. |
 | `pending.go` | Alterações do Config Editor guardadas enquanto o servidor roda. |
 | `clamp.go` | `ClampItemStats` e os `ItemStatClamps` oficiais. |
