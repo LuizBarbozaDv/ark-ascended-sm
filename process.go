@@ -280,16 +280,34 @@ func (m *Manager) Update(sv Server, resolve func(logf func(string, ...any)) (str
 			steamcmdMu.Lock()
 		}
 		defer steamcmdMu.Unlock()
-		// Quando o SteamCMD se atualiza, ele reinicia e o processo original sai com código 7
-		// sem ter atualizado o jogo. Nesse caso roda de novo, uma vez só.
-		for attempt := 1; ; attempt++ {
-			var selfUpdated bool
-			selfUpdated, err = runSteamCMD(steamcmd, sv, in.log)
-			if err == nil || !selfUpdated || attempt >= 2 {
-				break
+		// Duas falhas têm conserto e cada uma ganha uma nova tentativa:
+		//  - o SteamCMD se atualizou: reinicia e o processo original sai com código 7 sem
+		//    ter atualizado o jogo;
+		//  - instalação velha demais: a Steam nega a lista de arquivos da versão instalada
+		//    e o SteamCMD termina com "state is 0x6". Tirando o appmanifest da frente, ele
+		//    confere os arquivos que já estão na pasta e baixa só o que mudou.
+		triedSelf, triedStale := false, false
+		for {
+			var res steamRun
+			res, err = runSteamCMD(steamcmd, sv, in.log)
+			switch {
+			case err == nil:
+			case res.selfUpdated && !triedSelf:
+				triedSelf = true
+				in.log.Add("%s", L("↻ O SteamCMD se atualizou; rodando de novo para atualizar o servidor…",
+					"↻ SteamCMD updated itself; running again to update the server…"))
+				continue
+			case res.staleManifest && !triedStale:
+				triedStale = true
+				if aerr := setAsideManifest(sv); aerr != nil {
+					in.log.Add(L("⚠ Não consegui renomear o appmanifest: %v", "⚠ Could not rename the appmanifest: %v"), aerr)
+					break
+				}
+				in.log.Add("%s", L("↻ A Steam não aceita mais atualizar a partir da versão instalada. Conferindo os arquivos da pasta e baixando só o que mudou…",
+					"↻ Steam no longer updates from the installed build. Checking the files in the folder and downloading only what changed…"))
+				continue
 			}
-			in.log.Add("%s", L("↻ O SteamCMD se atualizou; rodando de novo para atualizar o servidor…",
-				"↻ SteamCMD updated itself; running again to update the server…"))
+			break
 		}
 		m.mu.Lock()
 		in.state = "stopped"
@@ -308,33 +326,62 @@ func (m *Manager) Update(sv Server, resolve func(logf func(string, ...any)) (str
 
 // runSteamCMD roda uma vez o app_update e manda a saída para o log. selfUpdated diz se o
 // SteamCMD terminou se reiniciando por causa de uma atualização dele mesmo.
-func runSteamCMD(steamcmd string, sv Server, log *LogBuffer) (selfUpdated bool, err error) {
+// steamRun diz por que uma execução do SteamCMD falhou, quando dá para tentar de novo.
+type steamRun struct {
+	selfUpdated   bool // saiu com código 7 depois de se atualizar
+	staleManifest bool // "state is 0x6": a versão instalada é velha demais para a Steam
+}
+
+func runSteamCMD(steamcmd string, sv Server, log *LogBuffer) (res steamRun, err error) {
 	cmd := exec.Command(steamcmd, "+force_install_dir", sv.InstallDir, "+login", "anonymous",
 		"+app_update", sv.SteamAppID(), "validate", "+quit")
 	cmd.Dir = filepath.Dir(steamcmd)
 	hideWindow(cmd)
 	out, err := cmd.StdoutPipe()
 	if err != nil {
-		return false, err
+		return res, err
 	}
 	cmd.Stderr = cmd.Stdout
 	if err := cmd.Start(); err != nil {
-		return false, fmt.Errorf(L("falha ao executar o steamcmd: %w", "failed to run steamcmd: %w"), err)
+		return res, fmt.Errorf(L("falha ao executar o steamcmd: %w", "failed to run steamcmd: %w"), err)
 	}
 	log.Add(L("SteamCMD: instalando/atualizando app %s em %s", "SteamCMD: installing/updating app %s in %s"), sv.SteamAppID(), sv.InstallDir)
 	sc := bufio.NewScanner(out)
 	sc.Buffer(make([]byte, 64*1024), 1024*1024)
 	sc.Split(splitLines)
-	sawRelaunch := false
+	sawRelaunch, sawStale := false, false
 	for sc.Scan() {
 		if t := strings.TrimSpace(sc.Text()); t != "" {
 			log.Add("%s", t)
 			sawRelaunch = sawRelaunch || isSteamCMDRelaunch(t)
+			sawStale = sawStale || isStaleManifestError(t)
 		}
 	}
 	err = cmd.Wait()
-	var exitErr *exec.ExitError
-	return err != nil && sawRelaunch && errors.As(err, &exitErr) && exitErr.ExitCode() == 7, err
+	if err != nil {
+		var exitErr *exec.ExitError
+		res.selfUpdated = sawRelaunch && errors.As(err, &exitErr) && exitErr.ExitCode() == 7
+		res.staleManifest = sawStale
+	}
+	return res, err
+}
+
+// isStaleManifestError reconhece "Error! App 'X' state is 0x6 after update job.", que o
+// SteamCMD escreve quando não consegue a lista de arquivos da versão instalada.
+func isStaleManifestError(line string) bool {
+	l := strings.ToLower(line)
+	return strings.Contains(l, "state is 0x6 after update job")
+}
+
+// setAsideManifest renomeia o appmanifest da pasta do servidor para .antigo. Sem ele, o
+// SteamCMD trata a pasta como instalação nova e reaproveita os arquivos que já existem.
+func setAsideManifest(sv Server) error {
+	p := filepath.Join(sv.InstallDir, "steamapps", "appmanifest_"+sv.SteamAppID()+".acf")
+	if _, err := os.Stat(p); err != nil {
+		return err
+	}
+	_ = os.Remove(p + ".antigo")
+	return os.Rename(p, p+".antigo")
 }
 
 // isSteamCMDRelaunch reconhece a linha que o SteamCMD escreve antes de se reiniciar.

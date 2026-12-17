@@ -145,6 +145,9 @@ steamcmd.exe +force_install_dir <pasta do servidor> +login anonymous +app_update
 
 - A saída do SteamCMD é lida linha a linha e vai para o console do servidor no painel.
 - O SteamCMD usa `\r` para a barra de progresso, por isso existe o `splitLines`.
+- Duas falhas são corrigidas sozinhas, com uma nova tentativa cada:
+  - o SteamCMD se atualizou e saiu com código 7;
+  - a instalação ficou velha demais e a Steam nega a lista de arquivos dela (`state is 0x6 after update job`, `exit status 8`). O painel renomeia o `steamapps\appmanifest_2430930.acf` para `.antigo`, e o SteamCMD confere os arquivos da pasta e baixa só o que mudou.
 - Enquanto atualiza, o servidor fica no estado `updating` e não pode ser iniciado.
 - O usuário não precisa instalar o SteamCMD. Na primeira instalação, o painel baixa o zip oficial da Valve (`https://steamcdn-a.akamaihd.net/client/installer/steamcmd.zip`, menos de 1 MB) e extrai o `steamcmd.exe` em `%APPDATA%\ArkAscendedSM\steamcmd` ([steamcmd.go](steamcmd.go)). Na primeira execução o SteamCMD se atualiza sozinho.
 - Bancos de versões antigas que tinham o caminho do `steamcmd.exe` configurado continuam usando esse caminho enquanto o arquivo existir.

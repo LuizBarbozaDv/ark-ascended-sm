@@ -84,3 +84,33 @@ func TestIsSteamCMDRelaunch(t *testing.T) {
 		t.Fatal("reconheceu uma linha comum como reinício")
 	}
 }
+
+func TestIsStaleManifestError(t *testing.T) {
+	if !isStaleManifestError("Error! App '2430930' state is 0x6 after update job.") {
+		t.Fatal("não reconheceu o erro 0x6")
+	}
+	if isStaleManifestError("Error! App '2430930' state is 0x202 after update job.") {
+		t.Fatal("0x202 (falta de espaço) não é o mesmo caso")
+	}
+}
+
+func TestSetAsideManifest(t *testing.T) {
+	dir := t.TempDir()
+	sv := Server{InstallDir: dir}
+	os.MkdirAll(filepath.Join(dir, "steamapps"), 0o755)
+	p := filepath.Join(dir, "steamapps", "appmanifest_"+steamAppID+".acf")
+	os.WriteFile(p, []byte("novo"), 0o644)
+	os.WriteFile(p+".antigo", []byte("velho"), 0o644)
+	if err := setAsideManifest(sv); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(p); !os.IsNotExist(err) {
+		t.Fatal("o appmanifest deveria ter saído do lugar")
+	}
+	if b, _ := os.ReadFile(p + ".antigo"); string(b) != "novo" {
+		t.Fatalf(".antigo = %q", b)
+	}
+	if err := setAsideManifest(sv); err == nil {
+		t.Fatal("sem appmanifest deveria dar erro")
+	}
+}
